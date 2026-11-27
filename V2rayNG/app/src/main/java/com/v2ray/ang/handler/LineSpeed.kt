@@ -69,6 +69,56 @@ internal fun jitterMillis(rtts: List<Long>): Double? {
     return sum / (rtts.size - 1)
 }
 
+/**
+ * Upload sample that is safe to show.
+ *
+ * A local proxy accepts several megabytes into its buffer in a fraction of a
+ * second, so bytes written divided by that instant is not the tunnel rate.
+ * A sample counts only when the socket was stalled for [minWindowNanos]
+ * (the buffer was full and the tunnel was pacing the write) or the origin
+ * accepted the body and the wait for its response lasted that long.
+ */
+internal fun uploadMeasurement(
+    serverAccepted: Boolean,
+    stalledBytes: Long,
+    stallNanos: Long,
+    sentBytes: Long,
+    totalNanos: Long,
+    minWindowNanos: Long,
+): ByteTransfer {
+    if (stallNanos >= minWindowNanos && stalledBytes > 0L) {
+        return ByteTransfer(stalledBytes, stallNanos)
+    }
+    if (serverAccepted && sentBytes > 0L && totalNanos > 0L) {
+        return ByteTransfer(sentBytes, totalNanos)
+    }
+    return ByteTransfer(0L, 0L)
+}
+
+internal fun uploadSampleAccepted(sample: ByteTransfer, minWindowNanos: Long, minBytes: Long): Boolean =
+    sample.bytes >= minBytes && sample.elapsedNanos >= minWindowNanos
+
+/**
+ * Bytes after [warmupNanos] over the remaining time.
+ * The first seconds of a tunnel are TCP slow-start, which made a short download
+ * report about half the rate a longer test shows.
+ */
+internal fun steadyTransfer(
+    warmupBytes: Long,
+    warmupNanos: Long,
+    endBytes: Long,
+    endNanos: Long,
+    minWindowNanos: Long,
+): ByteTransfer {
+    val windowNanos = endNanos - warmupNanos
+    val windowBytes = endBytes - warmupBytes
+    if (warmupNanos in 1 until endNanos && windowNanos >= minWindowNanos && windowBytes > 0L) {
+        return ByteTransfer(windowBytes, windowNanos)
+    }
+    if (endBytes > 0L && endNanos > 0L) return ByteTransfer(endBytes, endNanos)
+    return ByteTransfer(0L, 0L)
+}
+
 /** Decimal megabits per second, the unit speed-test sites print. */
 internal fun megabitsPerSecond(bytes: Long, elapsedNanos: Long): Double? {
     if (bytes <= 0L || elapsedNanos <= 0L) return null
@@ -174,8 +224,8 @@ class LineSpeedTestRunner(
 
     private companion object {
         const val PING_SAMPLES = 6
-        const val DOWNLOAD_MAX_BYTES = 12_000_000L
-        const val UPLOAD_MAX_BYTES = 6_000_000L
-        const val TRANSFER_MAX_NANOS = 8_000_000_000L
+        const val DOWNLOAD_MAX_BYTES = 100_000_000L
+        const val UPLOAD_MAX_BYTES = 32L * 1024L * 1024L
+        const val TRANSFER_MAX_NANOS = 10_000_000_000L
     }
 }

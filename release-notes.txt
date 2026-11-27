@@ -1,11 +1,7 @@
 تغییرات این نسخه
-- تست سرعت بدون روشن بودن وی‌پی‌ان هم شروع می‌شود
-- دانلود و آپلود اگر مسیر اول قطع شود از مسیر دیگر سنجیده می‌شوند
-- ارتفاع کارت بالا مثل قبل است و نشانگر اسلایدها خط کوتاه است
-- اسلاید سوم بنری است که عکس و لینکش از سایت می‌آید؛ اگر عکسی نباشد نشان داده نمی‌شود
+- آپلود دیگر بافر پروکسی محلی را سرعت خط حساب نمی‌کند؛ عدد وقتی قبول می‌شود که تونل واقعاً داده را عبور داده باشد یا سرور جواب بدنه را داده باشد
+- دانلود با چند اتصال و بعد از دو ثانیهٔ اول سنجیده می‌شود تا شروع آهستهٔ TCP عدد را پایین نگه ندارد
 
 What's new
-- The speed test can start while the VPN is off
-- Download and upload try another path when the first one drops
-- The top card keeps its previous height, and the slide marks are short lines
-- The third slide is a banner whose image and link come from the site, and it stays hidden when no image is set
+- Upload no longer treats the local proxy buffer as line speed. A result is kept only after the tunnel paces the write or the server answers the body
+- Download uses several connections and ignores the first two seconds so TCP slow-start does not hold the number down

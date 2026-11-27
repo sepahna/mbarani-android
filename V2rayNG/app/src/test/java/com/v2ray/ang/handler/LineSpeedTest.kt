@@ -51,6 +51,59 @@ class LineSpeedTest {
     }
 
     @Test
+    fun bufferedUploadIsNotAResultUntilTheServerAnswersSlowlyEnough() {
+        val minWindow = 2_000_000_000L
+        val buffered = uploadMeasurement(
+            serverAccepted = false,
+            stalledBytes = 0L,
+            stallNanos = 0L,
+            sentBytes = 6_000_000L,
+            totalNanos = 223_000_000L,
+            minWindowNanos = minWindow,
+        )
+        assertEquals(0L, buffered.bytes)
+        assertEquals(false, uploadSampleAccepted(buffered, minWindow, 128L * 1024L))
+
+        val confirmed = uploadMeasurement(
+            serverAccepted = true,
+            stalledBytes = 0L,
+            stallNanos = 0L,
+            sentBytes = 2_000_000L,
+            totalNanos = 3_200_000_000L,
+            minWindowNanos = minWindow,
+        )
+        assertEquals(5.0, megabitsPerSecond(confirmed.bytes, confirmed.elapsedNanos)!!, 0.05)
+        assertEquals(true, uploadSampleAccepted(confirmed, minWindow, 128L * 1024L))
+    }
+
+    @Test
+    fun stalledUploadIgnoresTheLocalBurst() {
+        val sample = uploadMeasurement(
+            serverAccepted = true,
+            stalledBytes = 5_000_000L,
+            stallNanos = 8_000_000_000L,
+            sentBytes = 20_000_000L,
+            totalNanos = 8_200_000_000L,
+            minWindowNanos = 2_000_000_000L,
+        )
+        assertEquals(5_000_000L, sample.bytes)
+        assertEquals(8_000_000_000L, sample.elapsedNanos)
+    }
+
+    @Test
+    fun downloadDropsTheSlowStartWindow() {
+        val sample = steadyTransfer(
+            warmupBytes = 2_000_000L,
+            warmupNanos = 2_000_000_000L,
+            endBytes = 12_000_000L,
+            endNanos = 8_000_000_000L,
+            minWindowNanos = 2_000_000_000L,
+        )
+        assertEquals(10_000_000L, sample.bytes)
+        assertEquals(6_000_000_000L, sample.elapsedNanos)
+    }
+
+    @Test
     fun failedPingDoesNotSpendTransferData() {
         val transport = FakeTransport(
             trips = MutableList(7) { -1L },

@@ -151,7 +151,7 @@ object AppConfig {
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
     /** Payload cap for one download sample. The runner also stops on a time limit. */
-    const val SPEED_DOWNLOAD_URL = "https://speed.cloudflare.com/__down?bytes=8000000"
+    const val SPEED_DOWNLOAD_URL = "https://speed.cloudflare.com/__down?bytes=100000000"
     const val SPEED_DOWNLOAD_URL_2 = "https://proof.ovh.net/files/10Mb.dat"
     const val SPEED_DOWNLOAD_URL_3 = "https://ash-speed.hetzner.com/10MB.bin"
     const val SPEED_UPLOAD_URL = "https://speed.cloudflare.com/__up"
