@@ -1,9 +1,11 @@
 تغییرات این نسخه
-- کارت بالای صفحه دو بخش دارد و با کشیدن به چپ و راست عوض می‌شود
-- بخش دوم تست سرعت است: با زدن شروع، پینگ، جیتر، دانلود و آپلود همین اتصال نشان داده می‌شود
-- تا وی‌پی‌ان روشن نباشد تست شروع نمی‌شود
+- تست سرعت بدون روشن بودن وی‌پی‌ان هم شروع می‌شود
+- دانلود و آپلود اگر مسیر اول قطع شود از مسیر دیگر سنجیده می‌شوند
+- ارتفاع کارت بالا مثل قبل است و نشانگر اسلایدها خط کوتاه است
+- اسلاید سوم یک بنر آزمایشی است
 
 What's new
-- The top card has two pages and changes when you swipe left or right
-- The second page is a speed test: Start measures ping, jitter, download, and upload for this connection
-- The test stays off until the VPN is connected
+- The speed test can start while the VPN is off
+- Download and upload try another path when the first one drops
+- The top card keeps its previous height, and the slide marks are short lines
+- The third slide is a test banner

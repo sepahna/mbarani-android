@@ -468,6 +468,9 @@
     <string name="home_line_summary">%1$s, %2$s, %3$s, %4$s, %5$s</string>
     <string name="home_slide_line">Line status</string>
     <string name="home_slide_speed">Speed test</string>
+    <string name="home_slide_banner">Banner</string>
+    <string name="home_banner_test">Test banner</string>
+    <string name="home_banner_open">Opens the site</string>
     <string name="home_speedtest_ping">Ping</string>
     <string name="home_speedtest_jitter">Jitter</string>
     <string name="home_speedtest_download">Download</string>

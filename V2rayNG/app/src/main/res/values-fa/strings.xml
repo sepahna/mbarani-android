@@ -468,6 +468,9 @@
     <string name="home_line_summary">%1$s، %2$s، %3$s، %4$s، %5$s</string>
     <string name="home_slide_line">وضعیت خط</string>
     <string name="home_slide_speed">تست سرعت</string>
+    <string name="home_slide_banner">بنر</string>
+    <string name="home_banner_test">بنر آزمایشی</string>
+    <string name="home_banner_open">باز کردن سایت</string>
     <string name="home_speedtest_ping">پینگ</string>
     <string name="home_speedtest_jitter">جیتر</string>
     <string name="home_speedtest_download">دانلود</string>

@@ -37,22 +37,28 @@ class HomeSpeedTestViewModel(application: Application) : AndroidViewModel(applic
     val state: StateFlow<HomeSpeedTestUi> = _state.asStateFlow()
     private var job: Job? = null
 
-    fun start() {
+    fun start(useTunnel: Boolean) {
         if (job?.isActive == true) return
         job = viewModelScope.launch {
             val alreadyTested = _state.value.tested
             _state.value = HomeSpeedTestUi(running = true, tested = alreadyTested, phase = LineSpeedPhase.Ping)
             val outcome = try {
                 withContext(Dispatchers.IO) {
-                    val port = SettingsManager.getHttpPort()
+                    val port = if (useTunnel) SettingsManager.getHttpPort() else 0
                     OkHttpLineSpeedTransport(
                         httpPort = port,
                         proxyUsername = SettingsManager.getSocksUsername(),
                         proxyPassword = SettingsManager.getSocksPassword(),
+                        useTunnel = useTunnel,
                     ).use { transport ->
                         LineSpeedTestRunner(
                             transport = transport,
                             pingUrl = SettingsManager.getDelayTestUrl(),
+                            extraPingUrls = listOf(
+                                AppConfig.DELAY_TEST_URL2,
+                                AppConfig.SPEED_PING_URL_2,
+                                AppConfig.SITE_URL,
+                            ),
                             downloadUrl = AppConfig.SPEED_DOWNLOAD_URL,
                             uploadUrl = AppConfig.SPEED_UPLOAD_URL,
                         ).run(isActive = { isActive }) { progress ->

@@ -87,6 +87,7 @@ class LineSpeedTestRunner(
     private val pingUrl: String,
     private val downloadUrl: String,
     private val uploadUrl: String,
+    private val extraPingUrls: List<String> = emptyList(),
     private val pingSamples: Int = PING_SAMPLES,
     private val downloadMaxBytes: Long = DOWNLOAD_MAX_BYTES,
     private val uploadMaxBytes: Long = UPLOAD_MAX_BYTES,
@@ -101,10 +102,11 @@ class LineSpeedTestRunner(
         onUpdate(progress)
         if (!isActive()) return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
 
-        transport.roundTripMillis(pingUrl)
+        val pingTarget = choosePingTarget(isActive)
+        transport.roundTripMillis(pingTarget)
         repeat(pingSamples) {
             if (!isActive()) return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
-            val rtt = transport.roundTripMillis(pingUrl)
+            val rtt = transport.roundTripMillis(pingTarget)
             if (rtt >= 0L) samples += rtt
             progress = progress.copy(
                 pingMillis = if (samples.isEmpty()) null else samples.average(),
@@ -128,9 +130,13 @@ class LineSpeedTestRunner(
                 onUpdate(progress)
             }
         } catch (_: Exception) {
-            return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
+            if (progress.downloadMbps == null) {
+                return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
+            }
+            null
         }
-        val downloadMbps = megabitsPerSecond(download.bytes, download.elapsedNanos)
+        val downloadMbps = download?.let { megabitsPerSecond(it.bytes, it.elapsedNanos) }
+            ?: progress.downloadMbps
             ?: return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
         progress = progress.copy(downloadMbps = downloadMbps, phase = LineSpeedPhase.Upload)
         onUpdate(progress)
@@ -142,13 +148,28 @@ class LineSpeedTestRunner(
                 onUpdate(progress)
             }
         } catch (_: Exception) {
-            return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
+            if (progress.uploadMbps == null) {
+                return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
+            }
+            null
         }
-        val uploadMbps = megabitsPerSecond(upload.bytes, upload.elapsedNanos)
+        val uploadMbps = upload?.let { megabitsPerSecond(it.bytes, it.elapsedNanos) }
+            ?: progress.uploadMbps
             ?: return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
         progress = progress.copy(uploadMbps = uploadMbps, phase = LineSpeedPhase.Done)
         onUpdate(progress)
         return LineSpeedOutcome.Success(progress)
+    }
+
+    /** One probe per address. Samples stay on the first address that answers. */
+    private fun choosePingTarget(isActive: () -> Boolean): String {
+        val targets = listOf(pingUrl) + extraPingUrls.filter { it.isNotBlank() && it != pingUrl }
+        if (targets.size == 1) return pingUrl
+        for (target in targets) {
+            if (!isActive()) return target
+            if (transport.roundTripMillis(target) >= 0L) return target
+        }
+        return pingUrl
     }
 
     private companion object {
