@@ -3,6 +3,8 @@ package com.v2ray.ang.ui.main
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.util.HttpUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.v2ray.ang.handler.LineSpeedPhase
 import com.v2ray.ang.handler.formatLatencyMs
 import com.v2ray.ang.handler.formatMegabits
@@ -58,7 +65,18 @@ fun HomeLineCarousel(
     vpnRunning: Boolean,
     onRefresh: () -> Unit,
 ) {
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
+    var banner by remember { mutableStateOf<HomeBanner?>(null) }
+    LaunchedEffect(Unit) {
+        banner = withContext(Dispatchers.IO) {
+            runCatching {
+                val body = HttpUtil.getUrlContent(
+                    UrlContentRequest(url = AppConfig.APP_BANNER_URL, timeout = 8000)
+                )
+                body?.let(::parseHomeBanner)
+            }.getOrNull()
+        }
+    }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { if (banner == null) 2 else 3 })
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     var cardHeight by remember { mutableStateOf(0.dp) }
@@ -67,7 +85,7 @@ fun HomeLineCarousel(
         stringResource(R.string.home_slide_line),
         stringResource(R.string.home_slide_speed),
         stringResource(R.string.home_slide_banner),
-    )
+    ).let { names -> if (banner == null) names.take(2) else names }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -103,7 +121,7 @@ fun HomeLineCarousel(
                         onStart = { speedTestViewModel.start(useTunnel = vpnRunning) },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    else -> HomeTestBanner(modifier = Modifier.fillMaxSize())
+                    else -> banner?.let { HomeRemoteBanner(banner = it, modifier = Modifier.fillMaxSize()) }
                 }
             }
         }
@@ -217,37 +235,22 @@ private fun HomeSpeedTestCard(
 }
 
 @Composable
-private fun HomeTestBanner(modifier: Modifier = Modifier) {
+private fun HomeRemoteBanner(banner: HomeBanner, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val title = stringResource(R.string.home_banner_test)
     val openLabel = stringResource(R.string.home_banner_open)
     Surface(
-        modifier = modifier.clickable {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppConfig.SITE_URL)))
+        modifier = modifier.clickable(enabled = banner.linkUrl.isNotBlank()) {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(banner.linkUrl)))
         },
         shape = RoundedCornerShape(16.dp),
         color = BannerColor,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = androidx.compose.ui.graphics.Color.White,
-                maxLines = 1,
-            )
-            Text(
-                text = openLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f),
-                maxLines = 1,
-            )
-        }
+        AsyncImage(
+            model = banner.imageUrl,
+            contentDescription = openLabel,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
     }
 }
 

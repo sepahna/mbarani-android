@@ -132,6 +132,7 @@ object AppConfig {
     /** Built-in group filled from the public site feed. Users cannot delete or retarget it. */
     const val FREE_SUBSCRIPTION_ID = "__free_subscription__"
     const val FREE_SUBSCRIPTION_URL = "$SITE_URL/sub/free"
+    const val APP_BANNER_URL = "$SITE_URL/app-banner.php"
     const val APP_URL = "$GITHUB_URL/sepahna/mbarani-android"
     const val APP_API_URL = "https://api.github.com/repos/sepahna/mbarani-android/releases"
     /** Site-hosted update feed (preferred when GitHub is unreachable). */

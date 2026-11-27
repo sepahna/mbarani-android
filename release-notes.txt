@@ -2,10 +2,10 @@
 - تست سرعت بدون روشن بودن وی‌پی‌ان هم شروع می‌شود
 - دانلود و آپلود اگر مسیر اول قطع شود از مسیر دیگر سنجیده می‌شوند
 - ارتفاع کارت بالا مثل قبل است و نشانگر اسلایدها خط کوتاه است
-- اسلاید سوم یک بنر آزمایشی است
+- اسلاید سوم بنری است که عکس و لینکش از سایت می‌آید؛ اگر عکسی نباشد نشان داده نمی‌شود
 
 What's new
 - The speed test can start while the VPN is off
 - Download and upload try another path when the first one drops
 - The top card keeps its previous height, and the slide marks are short lines
-- The third slide is a test banner
+- The third slide is a banner whose image and link come from the site, and it stays hidden when no image is set
