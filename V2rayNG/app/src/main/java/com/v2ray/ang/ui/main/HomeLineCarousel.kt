@@ -35,7 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.LineSpeedPhase
 import com.v2ray.ang.handler.formatLatencyMs
@@ -48,9 +47,9 @@ private val UploadColor = androidx.compose.ui.graphics.Color(0xFF7C4DFF)
 @Composable
 fun HomeLineCarousel(
     mainViewModel: MainViewModel,
+    speedTestViewModel: HomeSpeedTestViewModel,
     vpnRunning: Boolean,
     onRefresh: () -> Unit,
-    speedTestViewModel: HomeSpeedTestViewModel = viewModel(),
 ) {
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val scope = rememberCoroutineScope()

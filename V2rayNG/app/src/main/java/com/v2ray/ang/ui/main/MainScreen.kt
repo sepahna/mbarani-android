@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainScreen(
     mainViewModel: MainViewModel,
+    speedTestViewModel: HomeSpeedTestViewModel,
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
@@ -279,6 +280,7 @@ fun MainScreen(
                 ) {
                     HomeLineCarousel(
                         mainViewModel = mainViewModel,
+                        speedTestViewModel = speedTestViewModel,
                         vpnRunning = isRunning,
                         onRefresh = { onAction(MainAction.RefreshLine) },
                     )
