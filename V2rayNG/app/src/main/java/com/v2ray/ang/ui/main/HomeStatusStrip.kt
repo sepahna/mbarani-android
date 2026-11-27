@@ -47,6 +47,7 @@ private val UploadColor = Color(0xFF7C4DFF)
 fun HomeStatusStrip(
     mainViewModel: MainViewModel,
     onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val line by mainViewModel.homeLine.collectAsStateWithLifecycle()
     var showFullIp by rememberSaveable(line.ipAddress) { mutableStateOf(false) }
@@ -76,9 +77,8 @@ fun HomeStatusStrip(
     val flag = countryFlagEmoji(line.countryCode)
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = summary

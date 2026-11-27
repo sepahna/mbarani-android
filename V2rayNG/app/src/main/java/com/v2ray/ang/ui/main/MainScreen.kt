@@ -277,10 +277,11 @@ fun MainScreen(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    HomeStatusStrip(
-                    mainViewModel = mainViewModel,
-                    onRefresh = { onAction(MainAction.RefreshLine) },
-                )
+                    HomeLineCarousel(
+                        mainViewModel = mainViewModel,
+                        vpnRunning = isRunning,
+                        onRefresh = { onAction(MainAction.RefreshLine) },
+                    )
                 if (groups.size > 1) {
                         GroupTabBar(
                             groups = groups,

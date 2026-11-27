@@ -1,15 +1,9 @@
 تغییرات این نسخه
-- بالای دسته‌بندی‌ها کارت وضعیت اضافه شد: پرچم و آی‌پی خط خودت، و بعد از اتصال پرچم و آی‌پی خروجی وی‌پی‌ان
-- سرعت دانلود و آپلود، حجم همین اتصال، و نمودار کوچک ترافیک روی همان کارت نشان داده می‌شود
-- تا وقتی روی آی‌پی خروجی بزنی، فقط بخش اولش دیده می‌شود
-- کنار «از وی‌پی‌ان» نام کشور نوشته می‌شود
-- نمودار ترافیک نرم‌تر کشیده می‌شود
-- دکمه روشن و خاموش پایین صفحه خاموش قرمز و روشن سبز است
+- کارت بالای صفحه دو بخش دارد و با کشیدن به چپ و راست عوض می‌شود
+- بخش دوم تست سرعت است: با زدن شروع، پینگ، جیتر، دانلود و آپلود همین اتصال نشان داده می‌شود
+- تا وی‌پی‌ان روشن نباشد تست شروع نمی‌شود
 
 What's new
-- A status card above the categories shows your line's flag and IP, then the VPN exit flag and IP after you connect
-- The same card shows download and upload speed, traffic for this connection, and a small graph
-- The VPN address stays partly hidden until you tap it
-- The country name appears next to Through VPN
-- The traffic graph is a smooth wave
-- The power button is red while off and green while on
+- The top card has two pages and changes when you swipe left or right
+- The second page is a speed test: Start measures ping, jitter, download, and upload for this connection
+- The test stays off until the VPN is connected
