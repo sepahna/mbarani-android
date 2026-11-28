@@ -281,6 +281,7 @@ object NotificationManager {
             )
             updateNotification(text.toString(), proxyTotal, directTotal)
         }
+        getService()?.let { com.v2ray.ang.util.TrafficLedger.record(it, proxyUplink, proxyDownlink) }
         sessionUploadBytes += proxyUplink
         sessionDownloadBytes += proxyDownlink
         getService()?.let { service ->
