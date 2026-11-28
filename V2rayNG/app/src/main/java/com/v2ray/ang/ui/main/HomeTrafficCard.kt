@@ -1,0 +1,80 @@
+package com.v2ray.ang.ui.main
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.v2ray.ang.util.TrafficLedger
+import com.v2ray.ang.extension.toTrafficString
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun HomeTrafficCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var period by remember { mutableIntStateOf(1) }
+    var series by remember { mutableStateOf(List(3) { emptyList<TrafficLedger.Usage>() }) }
+    LaunchedEffect(context) {
+        while (true) {
+            series = withContext(Dispatchers.IO) { (0..2).map { TrafficLedger.read(context,it) } }
+            delay(5000)
+        }
+    }
+    val totals = series.map { it.fold(TrafficLedger.Usage()) { a,b -> a+b } }
+    val values = series[period]
+    val accent = MaterialTheme.colorScheme.primary
+    val grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.15f)
+    Surface(modifier=modifier, shape=RoundedCornerShape(20.dp), color=MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(3.dp)) {
+            Text("Traffic Overview", style=MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                listOf("Today","Week","Month").forEachIndexed { i,label ->
+                    Surface(modifier=Modifier.weight(1f).clickable { period=i }, shape=RoundedCornerShape(8.dp), color=if(period==i) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
+                        Column(Modifier.padding(5.dp)) {
+                            Text(label, style=MaterialTheme.typography.labelSmall)
+                            Text(totals[i].total.toTrafficString(), style=MaterialTheme.typography.labelLarge, maxLines=1, overflow=TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+            Canvas(Modifier.fillMaxWidth().weight(1f)) {
+                for (i in 1..3) {
+                    val y=size.height*i/4
+                    drawLine(grid,Offset(0f,y),Offset(size.width,y))
+                }
+                if(values.isNotEmpty()) {
+                    val max=(values.maxOfOrNull { it.total } ?: 0L).coerceAtLeast(1L)
+                    val points=values.mapIndexed { i,v -> Offset(size.width*i/(values.size-1).coerceAtLeast(1),size.height*(1f-v.total.toFloat()/max.toFloat()*.9f)) }
+                    val path=Path().apply {
+                        moveTo(points.first().x,points.first().y)
+                        for(i in 1 until points.size) {
+                            val a=points[i-1]; val b=points[i]; val mid=(a.x+b.x)/2
+                            cubicTo(mid,a.y,mid,b.y,b.x,b.y)
+                        }
+                    }
+                    val fill=Path().apply { addPath(path); lineTo(points.last().x,size.height); lineTo(0f,size.height); close() }
+                    drawPath(fill,brush=Brush.verticalGradient(listOf(accent.copy(alpha=.35f),Color.Transparent)))
+                    drawPath(path,accent,style=Stroke(2.dp.toPx()))
+                }
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                Text(listOf("00:00","6 days ago","Day 1")[period],style=MaterialTheme.typography.labelSmall)
+                Text("Today",style=MaterialTheme.typography.labelSmall)
+            }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                Text("↓ "+totals[period].down.toTrafficString(),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
+                Text("↑ "+totals[period].up.toTrafficString(),color=MaterialTheme.colorScheme.tertiary,style=MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
