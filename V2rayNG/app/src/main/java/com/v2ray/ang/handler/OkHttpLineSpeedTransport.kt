@@ -13,7 +13,6 @@ import java.io.Closeable
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Large transfers stay on HTTP/1.1. HTTP/2 through the local proxy answers a tiny
@@ -30,6 +29,8 @@ class OkHttpLineSpeedTransport(
     proxyPassword: String?,
     useTunnel: Boolean,
 ) : LineSpeedTransport, Closeable {
+    init { require(!useTunnel || httpPort in 1..65535) { "VPN HTTP proxy unavailable" } }
+
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
@@ -37,7 +38,8 @@ class OkHttpLineSpeedTransport(
         .retryOnConnectionFailure(false)
         .protocols(listOf(Protocol.HTTP_1_1))
         .apply {
-            if (useTunnel && httpPort > 0) {
+            if (!useTunnel) proxy(Proxy.NO_PROXY)
+            if (useTunnel) {
                 proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress(AppConfig.LOOPBACK, httpPort)))
                 if (!proxyUsername.isNullOrBlank() && !proxyPassword.isNullOrBlank()) {
                     proxyAuthenticator { _, response ->
@@ -79,9 +81,12 @@ class OkHttpLineSpeedTransport(
         var best = ByteTransfer(0L, 0L)
         for (candidate in urlsStartingWith(url, DOWNLOAD_FALLBACKS)) {
             if (!shouldContinue()) break
-            val got = singleDownload(candidate, maxBytes, maxNanos, shouldContinue, onProgress)
+            val safeUrl = if (candidate.startsWith("https://speed.cloudflare.com/__down")) {
+                "https://speed.cloudflare.com/__down?bytes=25000000"
+            } else candidate
+            val got = singleDownload(safeUrl, maxBytes, maxNanos, shouldContinue, {})
             if (got.bytes > best.bytes) best = got
-            if (got.bytes >= MIN_SAMPLE_BYTES) return got
+            if (got.bytes >= MIN_SAMPLE_BYTES && got.elapsedNanos > 0L) { onProgress(got); return got }
         }
         return if (best.bytes >= MIN_SAMPLE_BYTES) best else ByteTransfer(0L, 0L)
     }
@@ -140,6 +145,7 @@ class OkHttpLineSpeedTransport(
         val started = System.nanoTime()
         var bytes = 0L
         var warmupBytes = -1L
+        var warmupElapsed = 0L
         val buffer = okio.Buffer()
         try {
             while (bytes < maxBytes && shouldContinue() && System.nanoTime() - started < maxNanos) {
@@ -148,21 +154,21 @@ class OkHttpLineSpeedTransport(
                 buffer.clear()
                 bytes += read
                 val elapsed = (System.nanoTime() - started).coerceAtLeast(1L)
-                if (warmupBytes < 0L && elapsed >= WARMUP_NANOS) warmupBytes = bytes
-                if (bytes % PROGRESS_STEP < read) onProgress(downloadSample(bytes, warmupBytes, elapsed))
+                if (warmupBytes < 0L && elapsed >= WARMUP_NANOS) { warmupBytes = bytes; warmupElapsed = elapsed }
+                if (bytes % PROGRESS_STEP < read) onProgress(downloadSample(bytes, warmupBytes, warmupElapsed, elapsed))
             }
         } catch (_: Exception) {
             // Keep the bytes that arrived before the proxy closed the stream.
         }
         val elapsed = (System.nanoTime() - started).coerceAtLeast(1L)
-        val measured = downloadSample(bytes, warmupBytes, elapsed)
+        val measured = downloadSample(bytes, warmupBytes, warmupElapsed, elapsed)
         if (measured.bytes > 0L) onProgress(measured)
         return measured
     }
 
-    private fun downloadSample(bytes: Long, warmupBytes: Long, elapsed: Long): ByteTransfer {
+    private fun downloadSample(bytes: Long, warmupBytes: Long, warmupElapsed: Long, elapsed: Long): ByteTransfer {
         return if (warmupBytes >= 0L) {
-            steadyTransfer(warmupBytes, WARMUP_NANOS, bytes, elapsed, MIN_WINDOW_NANOS)
+            steadyTransfer(warmupBytes, warmupElapsed, bytes, elapsed, MIN_WINDOW_NANOS)
         } else {
             steadyTransfer(0L, 0L, bytes, elapsed, MIN_WINDOW_NANOS)
         }
@@ -180,81 +186,40 @@ class OkHttpLineSpeedTransport(
         shouldContinue: () -> Boolean,
         onProgress: (ByteTransfer) -> Unit,
     ): ByteTransfer {
-        var sent = 0L
-        var started = 0L
-        var writeEndedNanos = 0L
-        var stalled = false
-        var slowStreak = 0
-        var stallMarkNanos = 0L
-        var stallMarkBytes = 0L
-        val wrote = AtomicBoolean(false)
-        val chunk = ByteArray(256 * 1024)
-        val body = object : RequestBody() {
-            override fun contentType() = OCTET_STREAM
-
-            override fun writeTo(sink: BufferedSink) {
-                if (!wrote.compareAndSet(false, true)) return
-                started = System.nanoTime()
-                try {
-                    while (sent < maxBytes && shouldContinue() && System.nanoTime() - started < maxNanos) {
-                        val count = minOf(chunk.size.toLong(), maxBytes - sent).toInt()
-                        val before = System.nanoTime()
-                        sink.write(chunk, 0, count)
-                        sink.flush()
-                        val flushNanos = System.nanoTime() - before
-                        sent += count
-                        if (!stalled) {
-                            if (flushNanos >= STALL_NANOS) {
-                                slowStreak += 1
-                                if (slowStreak >= 2) {
-                                    stalled = true
-                                    stallMarkNanos = System.nanoTime() - started
-                                    stallMarkBytes = sent
-                                }
-                            } else {
-                                slowStreak = 0
-                            }
-                        } else {
-                            val windowNanos = System.nanoTime() - started - stallMarkNanos
-                            val windowBytes = sent - stallMarkBytes
-                            if (windowNanos >= MIN_WINDOW_NANOS && windowBytes > 0L) {
-                                onProgress(ByteTransfer(windowBytes, windowNanos))
-                            }
-                        }
-                    }
-                } finally {
-                    if (started != 0L) writeEndedNanos = System.nanoTime() - started
-                }
+        val started = System.nanoTime()
+        var acknowledged = 0L
+        var blockSize = 256 * 1024L
+        var lastElapsed = 0L
+        val random = java.security.SecureRandom()
+        while (shouldContinue() && acknowledged < maxBytes) {
+            val remaining = maxNanos - (System.nanoTime() - started)
+            if (remaining <= 0L) break
+            val count = minOf(blockSize, maxBytes - acknowledged).toInt()
+            val payload = ByteArray(count).also { random.nextBytes(it) }
+            val body = object : RequestBody() {
+                override fun contentType() = OCTET_STREAM
+                override fun contentLength() = payload.size.toLong()
+                override fun writeTo(sink: BufferedSink) { sink.write(payload) }
+            }
+            val call = client.newCall(request(url).post(body).build())
+            call.timeout().timeout(remaining, TimeUnit.NANOSECONDS)
+            val before = System.nanoTime()
+            val accepted = try {
+                call.execute().use { it.isSuccessful }
+            } catch (_: Exception) { false }
+            if (!accepted) break
+            acknowledged += count
+            lastElapsed = (System.nanoTime() - started).coerceAtLeast(1L)
+            if (System.nanoTime() - before < 750_000_000L) {
+                blockSize = (blockSize * 2).coerceAtMost(4L * 1024 * 1024)
             }
         }
-        val call = client.newCall(request(url).post(body).build())
-        call.timeout().timeout(18, TimeUnit.SECONDS)
-        var serverAccepted = false
-        try {
-            val response = call.execute()
-            try {
-                serverAccepted = response.code in 200..299
-            } finally {
-                response.closeQuietly()
-            }
-        } catch (_: Exception) {
-            // The local proxy often resets the body when we stop. A stalled window
-            // already measured the tunnel and does not need that response.
+        val sample = ByteTransfer(acknowledged, lastElapsed)
+        if (shouldContinue() && uploadSampleAccepted(sample, MIN_WINDOW_NANOS, MIN_SAMPLE_BYTES)) {
+            onProgress(sample)
+            return sample
         }
-        if (started == 0L) return ByteTransfer(0L, 0L)
-        val totalNanos = (System.nanoTime() - started).coerceAtLeast(1L)
-        val stallNanos = if (stalled) (writeEndedNanos - stallMarkNanos).coerceAtLeast(0L) else 0L
-        val stallBytes = if (stalled) (sent - stallMarkBytes).coerceAtLeast(0L) else 0L
-        val measured = uploadMeasurement(
-            serverAccepted = serverAccepted,
-            stalledBytes = stallBytes,
-            stallNanos = stallNanos,
-            sentBytes = sent,
-            totalNanos = totalNanos,
-            minWindowNanos = MIN_WINDOW_NANOS,
-        )
-        if (uploadSampleAccepted(measured, MIN_WINDOW_NANOS, MIN_SAMPLE_BYTES)) onProgress(measured)
-        return measured
+        return ByteTransfer(0L, 0L)
     }
 
     private fun request(url: String): Request.Builder =
