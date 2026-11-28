@@ -76,7 +76,7 @@ fun HomeLineCarousel(
             }.getOrNull()
         }
     }
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { if (banner == null) 2 else 3 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { if (banner == null) 3 else 4 })
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     var cardHeight by remember { mutableStateOf(0.dp) }
@@ -85,7 +85,7 @@ fun HomeLineCarousel(
         stringResource(R.string.home_slide_line),
         stringResource(R.string.home_slide_speed),
         stringResource(R.string.home_slide_banner),
-    ).let { names -> if (banner == null) names.take(2) else names }
+    ).let { names -> (if (banner == null) names.take(2) else names) + "Traffic Overview" }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -121,7 +121,8 @@ fun HomeLineCarousel(
                         onStart = { speedTestViewModel.start(useTunnel = vpnRunning) },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    else -> banner?.let { HomeRemoteBanner(banner = it, modifier = Modifier.fillMaxSize()) }
+                    2 -> if (banner == null) HomeTrafficCard(Modifier.fillMaxSize()) else banner?.let { HomeRemoteBanner(banner = it, modifier = Modifier.fillMaxSize()) }
+                    else -> HomeTrafficCard(Modifier.fillMaxSize())
                 }
             }
         }
