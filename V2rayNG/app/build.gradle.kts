@@ -13,8 +13,8 @@ android {
         applicationId = "ir.mbarani.client"
         minSdk = 24
         targetSdk = 37
-        versionCode = 788
-        versionName = "2.3.48"
+        versionCode = 789
+        versionName = "2.3.49"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
