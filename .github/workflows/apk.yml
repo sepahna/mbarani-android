@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - test/home-speed-reliability
   workflow_dispatch:
 
 permissions:
@@ -174,4 +175,6 @@ jobs:
                 --notes-file "$NOTES_FILE"
             fi
           fi
-          gh release delete apk --yes --cleanup-tag || true
+          if [ "${GITHUB_REF}" = "refs/heads/master" ]; then
+            gh release delete apk --yes --cleanup-tag || true
+          fi
