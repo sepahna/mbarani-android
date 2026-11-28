@@ -198,14 +198,10 @@ class LineSpeedTestRunner(
                 onUpdate(progress)
             }
         } catch (_: Exception) {
-            if (progress.uploadMbps == null) {
-                return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
-            }
             null
         }
         val uploadMbps = upload?.let { megabitsPerSecond(it.bytes, it.elapsedNanos) }
             ?: progress.uploadMbps
-            ?: return LineSpeedOutcome.Failed(progress.copy(phase = LineSpeedPhase.Failed))
         progress = progress.copy(uploadMbps = uploadMbps, phase = LineSpeedPhase.Done)
         onUpdate(progress)
         return LineSpeedOutcome.Success(progress)

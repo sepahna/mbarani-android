@@ -104,6 +104,25 @@ class LineSpeedTest {
     }
 
     @Test
+    fun aMeasuredDownloadIsKeptWhenUploadCannotBeConfirmed() {
+        val transport = FakeTransport(
+            trips = mutableListOf(50L, 100L, 110L, 90L, 100L, 80L, 120L),
+            download = ByteTransfer(2_283_750L, 1_000_000_000L),
+            upload = ByteTransfer(0L, 0L),
+        )
+        val outcome = LineSpeedTestRunner(
+            transport = transport,
+            pingUrl = "https://ping",
+            downloadUrl = "https://down",
+            uploadUrl = "https://up",
+        ).run(isActive = { true }, onUpdate = {})
+
+        val success = outcome as LineSpeedOutcome.Success
+        assertEquals(18.27, success.progress.downloadMbps!!, 0.001)
+        assertNull(success.progress.uploadMbps)
+    }
+
+    @Test
     fun failedPingDoesNotSpendTransferData() {
         val transport = FakeTransport(
             trips = MutableList(7) { -1L },

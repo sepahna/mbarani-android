@@ -1,7 +1,9 @@
 تغییرات این نسخه
-- آپلود دیگر بافر پروکسی محلی را سرعت خط حساب نمی‌کند؛ عدد وقتی قبول می‌شود که تونل واقعاً داده را عبور داده باشد یا سرور جواب بدنه را داده باشد
-- دانلود با چند اتصال و بعد از دو ثانیهٔ اول سنجیده می‌شود تا شروع آهستهٔ TCP عدد را پایین نگه ندارد
+- تست سرعت دیگر به‌خاطر فایل دانلود غیرمجاز کلادفلر ناموفق نمی‌شود
+- اگر آپلود تأیید نشود، نتیجهٔ دانلود پاک نمی‌شود
+- آپلود از روی مکث واقعی سوکت حساب می‌شود، نه از روی بافر محلی
 
 What's new
-- Upload no longer treats the local proxy buffer as line speed. A result is kept only after the tunnel paces the write or the server answers the body
-- Download uses several connections and ignores the first two seconds so TCP slow-start does not hold the number down
+- The speed test no longer fails because Cloudflare rejects the oversized download
+- A download result stays when the upload cannot be confirmed
+- Upload is taken from the time the socket is actually paced, not from the local buffer
