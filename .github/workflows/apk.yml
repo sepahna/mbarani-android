@@ -3,12 +3,11 @@ name: Build APK
 on:
   push:
     branches:
-      - master
-      - test/home-wave-next
+      - test/api-bridge
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -142,40 +141,3 @@ jobs:
           path: V2rayNG/app/build/outputs/apk/playstore/release/*universal*.apk
           if-no-files-found: error
 
-      - name: Publish APK release
-        if: github.ref == 'refs/heads/master'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          VER="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' V2rayNG/app/build.gradle.kts | head -1)"
-          NOTES_FILE="release-notes.txt"
-          if [ ! -f "$NOTES_FILE" ]; then
-            printf 'Barani Core %s\n' "$VER" > "$NOTES_FILE"
-          fi
-          APK="$(ls V2rayNG/app/build/outputs/apk/playstore/release/*universal*.apk)"
-          # Builds that are not on master stay drafts, so the in-app updater
-          # does not offer them and only people with access to the repo can download them.
-          TITLE="Barani Core $VER"
-          if [ "${GITHUB_REF}" = "refs/heads/master" ]; then
-            if gh release view "v$VER" >/dev/null 2>&1; then
-              gh release upload "v$VER" "$APK" --clobber
-              gh release edit "v$VER" --draft=false --latest --title "$TITLE" --notes-file "$NOTES_FILE"
-            else
-              gh release create "v$VER" "$APK" --latest \
-                --title "$TITLE" \
-                --notes-file "$NOTES_FILE"
-            fi
-          else
-            TITLE="Barani Core $VER (test)"
-            if gh release view "v$VER" >/dev/null 2>&1; then
-              gh release upload "v$VER" "$APK" --clobber
-              gh release edit "v$VER" --draft --title "$TITLE" --notes-file "$NOTES_FILE"
-            else
-              gh release create "v$VER" "$APK" --draft \
-                --title "$TITLE" \
-                --notes-file "$NOTES_FILE"
-            fi
-          fi
-          if [ "${GITHUB_REF}" = "refs/heads/master" ]; then
-            gh release delete apk --yes --cleanup-tag || true
-          fi
