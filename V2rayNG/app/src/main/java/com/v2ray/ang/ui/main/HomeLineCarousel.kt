@@ -65,18 +65,7 @@ fun HomeLineCarousel(
     vpnRunning: Boolean,
     onRefresh: () -> Unit,
 ) {
-    var banner by remember { mutableStateOf<HomeBanner?>(null) }
-    LaunchedEffect(Unit) {
-        banner = withContext(Dispatchers.IO) {
-            runCatching {
-                val body = HttpUtil.getUrlContent(
-                    UrlContentRequest(url = AppConfig.APP_BANNER_URL, timeout = 8000)
-                )
-                body?.let(::parseHomeBanner)
-            }.getOrNull()
-        }
-    }
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { if (banner == null) 3 else 4 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     var cardHeight by remember { mutableStateOf(0.dp) }
@@ -84,8 +73,9 @@ fun HomeLineCarousel(
     val slideNames = listOf(
         stringResource(R.string.home_slide_line),
         stringResource(R.string.home_slide_speed),
-        stringResource(R.string.home_slide_banner),
-    ).let { names -> (if (banner == null) names.take(2) else names) + "Traffic Overview" }
+        "Connection Monitor",
+        "Traffic Overview",
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -121,7 +111,7 @@ fun HomeLineCarousel(
                         onStart = { speedTestViewModel.start(useTunnel = vpnRunning) },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    2 -> if (banner == null) HomeTrafficCard(Modifier.fillMaxSize()) else banner?.let { HomeRemoteBanner(banner = it, modifier = Modifier.fillMaxSize()) }
+                    2 -> HomeConnectionCard(vpnRunning, Modifier.fillMaxSize())
                     else -> HomeTrafficCard(Modifier.fillMaxSize())
                 }
             }
@@ -232,26 +222,6 @@ private fun HomeSpeedTestCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun HomeRemoteBanner(banner: HomeBanner, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val openLabel = stringResource(R.string.home_banner_open)
-    Surface(
-        modifier = modifier.clickable(enabled = banner.linkUrl.isNotBlank()) {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(banner.linkUrl)))
-        },
-        shape = RoundedCornerShape(16.dp),
-        color = BannerColor,
-    ) {
-        AsyncImage(
-            model = banner.imageUrl,
-            contentDescription = openLabel,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
     }
 }
 
