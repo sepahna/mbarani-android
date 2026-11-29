@@ -14,7 +14,7 @@ class QuickAccessActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             val requested = Uri.parse(intent.getStringExtra(EXTRA_URL).orEmpty())
             val url = if (requested.scheme == "https" &&
-                requested.host in listOf("mbarani.ir", "www.mbarani.ir")) requested
+                requested.host in listOf("mbarani.ir", "www.mbarani.ir", "tools.baranix.ir")) requested
                 else Uri.parse(AppConfig.SITE_URL)
             val tab = Intent(Intent.ACTION_VIEW, url).apply {
                 putExtras(Bundle().apply {
