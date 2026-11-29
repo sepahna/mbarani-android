@@ -1,5 +1,12 @@
 package com.v2ray.ang.ui.main
 
+import android.content.Intent
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.ui.QuickAccessActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -63,6 +70,13 @@ private val drawerItems = primaryDrawerItems + listOf(
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
+    val context = LocalContext.current
+    val language = LocalConfiguration.current.locales[0].language
+    val fa = language == "fa"
+    fun openSite(path: String) {
+        context.startActivity(Intent(context, QuickAccessActivity::class.java)
+            .putExtra(QuickAccessActivity.EXTRA_URL, "https://mbarani.ir" + path))
+    }
 
     ModalDrawerSheet(
         drawerState = drawerState,
@@ -77,7 +91,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(132.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -90,7 +104,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                         painter = painterResource(R.drawable.ic_barani_logo),
                         contentDescription = stringResource(R.string.app_name),
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(76.dp)
                             .clickable { onNavigate(MainDestination.QuickAccess) }
                     )
                     Text(
@@ -100,7 +114,41 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     )
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf(Triple(R.drawable.ic_telegram_24dp, "/channel", "Channel"),
+                    Triple(R.drawable.ic_home_24dp, "", "Website"),
+                    Triple(R.drawable.ic_feedback_24dp, "/support", "Support"),
+                    Triple(R.drawable.ic_cart_24dp, "", "Shop")).forEach { (icon, path, label) ->
+                    androidx.compose.material3.IconButton(onClick = { openSite(path) }) {
+                        Icon(painterResource(icon), contentDescription = label)
+                    }
+                }
+            }
+            AppDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = fa, onClick = { AppLocaleManager.setApplicationLanguage("fa") },
+                    label = { Text("🇮🇷 FA") }, modifier = Modifier.weight(1f))
+                FilterChip(selected = language == "en", onClick = { AppLocaleManager.setApplicationLanguage("en") },
+                    label = { Text("🇬🇧 EN") }, modifier = Modifier.weight(1f))
+            }
+            AppDivider()
             drawerItems.forEachIndexed { index, item ->
+                if (index == 1) {
+                    val shortcuts = listOf(
+                        Triple(R.drawable.ic_cloud_download_24dp, "/apps", if (fa) "برنامه‌ها" else "Apps"),
+                        Triple(R.drawable.ic_video_24dp, "/video", if (fa) "ویدیو" else "Videos"),
+                        Triple(R.drawable.ic_description_24dp, "/blog", if (fa) "بلاگ" else "Blog"),
+                        Triple(R.drawable.ic_drawer_game, "/games", if (fa) "بازی" else "Games"),
+                        Triple(R.drawable.ic_drawer_market, "/market", if (fa) "قیمت ارز و طلا" else "Currency & Gold"),
+                        Triple(R.drawable.ic_feedback_24dp, "/support", if (fa) "پشتیبانی" else "Support")
+                    )
+                    shortcuts.forEach { (icon, path, label) ->
+                        NavigationDrawerItem(label = { Text(label) }, selected = false,
+                            onClick = { openSite(path) }, icon = { Icon(painterResource(icon), null) },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding))
+                    }
+                    AppDivider()
+                }
                 if (index == primaryDrawerItems.size) AppDivider()
                 NavigationDrawerItem(
                     label = { Text(stringResource(item.labelRes)) },
