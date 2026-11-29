@@ -22,12 +22,21 @@ object ConnectionMonitor {
             var failures = 0
             var offline = false
             val history = linkedMapOf<Long, Int>()
+            var transport: OkHttpLineSpeedTransport? = null
+            var credentials: Triple<Int, String?, String?>? = null
+            try {
             while (isActive) {
                 val ok = runCatching {
-                    OkHttpLineSpeedTransport(SettingsManager.getHttpPort(), SettingsManager.getSocksUsername(), SettingsManager.getSocksPassword(), true).use {
-                        it.roundTripMillis(SettingsManager.getDelayTestUrl()) >= 0 ||
-                            it.roundTripMillis(AppConfig.DELAY_TEST_URL2) >= 0
+                    val current = Triple(SettingsManager.getHttpPort(), SettingsManager.getSocksUsername(), SettingsManager.getSocksPassword())
+                    if (transport == null || credentials != current) {
+                        transport?.close()
+                        transport = null
+                        transport = OkHttpLineSpeedTransport(current.first, current.second, current.third, true)
+                        credentials = current
                     }
+                    val client = requireNotNull(transport)
+                    client.roundTripMillis(SettingsManager.getDelayTestUrl()) >= 0 ||
+                        client.roundTripMillis(AppConfig.DELAY_TEST_URL2) >= 0
                 }.getOrDefault(false)
                 ensureActive()
                 val status = if (ok) {
@@ -51,8 +60,9 @@ object ConnectionMonitor {
                             history.entries.joinToString(",") { "${it.key}:${it.value}" })
                     }
                 }
-                delay(if (ok) 60000L else 15000L)
+                delay(if (ok) 60000L else if (failures >= 5) 60000L else 15000L)
             }
+            } finally { transport?.close() }
         }
     }
     @Synchronized fun stop() {
