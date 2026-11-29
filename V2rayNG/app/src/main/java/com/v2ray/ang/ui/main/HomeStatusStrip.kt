@@ -160,6 +160,7 @@ private fun SpeedTile(value: String, color: Color, modifier: Modifier = Modifier
             text = value,
             color = color,
             style = MaterialTheme.typography.titleMedium,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
