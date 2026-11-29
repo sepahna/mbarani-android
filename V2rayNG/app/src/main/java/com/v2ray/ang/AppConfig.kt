@@ -132,6 +132,7 @@ object AppConfig {
     /** Built-in group filled from the public site feed. Users cannot delete or retarget it. */
     const val FREE_SUBSCRIPTION_ID = "__free_subscription__"
     const val FREE_SUBSCRIPTION_URL = "$SITE_URL/sub/free"
+    const val APP_BANNER_URL = "$SITE_URL/app-banner.php"
     const val APP_URL = "$GITHUB_URL/sepahna/mbarani-android"
     const val APP_API_URL = "https://api.github.com/repos/sepahna/mbarani-android/releases"
     /** Site-hosted update feed (preferred when GitHub is unreachable). */
@@ -149,6 +150,13 @@ object AppConfig {
     const val TG_CHANNEL_URL = "$SITE_URL/channel"
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"
+    /** Payload cap for one download sample. The runner also stops on a time limit. */
+    const val SPEED_DOWNLOAD_URL = "https://speed.cloudflare.com/__down?bytes=90000000"
+    const val SPEED_DOWNLOAD_URL_2 = "https://proof.ovh.net/files/10Mb.dat"
+    const val SPEED_DOWNLOAD_URL_3 = "https://ash-speed.hetzner.com/10MB.bin"
+    const val SPEED_UPLOAD_URL = "https://speed.cloudflare.com/__up"
+    const val SPEED_UPLOAD_URL_2 = "https://httpbin.org/post"
+    const val SPEED_PING_URL_2 = "https://cp.cloudflare.com/generate_204"
     const val OBSERVATORY_LEAST_PING_INTERVAL = "3m"
     const val OBSERVATORY_LEAST_LOAD_INTERVAL = "5m"
     const val OBSERVATORY_LEAST_LOAD_METHOD = "HEAD"

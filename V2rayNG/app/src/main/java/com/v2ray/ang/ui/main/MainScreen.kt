@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainScreen(
     mainViewModel: MainViewModel,
+    speedTestViewModel: HomeSpeedTestViewModel,
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
@@ -277,10 +278,12 @@ fun MainScreen(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    HomeStatusStrip(
-                    mainViewModel = mainViewModel,
-                    onRefresh = { onAction(MainAction.RefreshLine) },
-                )
+                    HomeLineCarousel(
+                        mainViewModel = mainViewModel,
+                        speedTestViewModel = speedTestViewModel,
+                        vpnRunning = isRunning,
+                        onRefresh = { onAction(MainAction.RefreshLine) },
+                    )
                 if (groups.size > 1) {
                         GroupTabBar(
                             groups = groups,

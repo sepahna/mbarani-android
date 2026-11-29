@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - test/home-wave-next
   workflow_dispatch:
 
 permissions:
@@ -142,6 +143,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK release
+        if: github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -174,4 +176,6 @@ jobs:
                 --notes-file "$NOTES_FILE"
             fi
           fi
-          gh release delete apk --yes --cleanup-tag || true
+          if [ "${GITHUB_REF}" = "refs/heads/master" ]; then
+            gh release delete apk --yes --cleanup-tag || true
+          fi

@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,14 +43,18 @@ import com.v2ray.ang.R
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.extension.toTrafficString
 
-private val DownloadColor = Color(0xFF1B8A4A)
-private val UploadColor = Color(0xFF7C4DFF)
+private val DownloadColor = Color(0xFF087F79)
+private val UploadColor = Color(0xFF245FC5)
 
 @Composable
 fun HomeStatusStrip(
     mainViewModel: MainViewModel,
     onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val downColor = if (dark) Color(0xFF2DD4BF) else DownloadColor
+    val upColor = if (dark) Color(0xFF609BFF) else UploadColor
     val line by mainViewModel.homeLine.collectAsStateWithLifecycle()
     var showFullIp by rememberSaveable(line.ipAddress) { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
@@ -76,22 +83,21 @@ fun HomeStatusStrip(
     val flag = countryFlagEmoji(line.countryCode)
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = summary
             }
             .clickable(onClick = onRefresh),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(
             modifier = Modifier
                 .clearAndSetSemantics {}
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = flag.ifEmpty { "\uD83C\uDF10" }, fontSize = 26.sp)
@@ -121,24 +127,45 @@ fun HomeStatusStrip(
                             }
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(text = "↓ ${line.downloadBytesPerSecond.toSpeedString()}", color = DownloadColor, fontWeight = FontWeight.SemiBold)
-                    Text(text = "↑ ${line.uploadBytesPerSecond.toSpeedString()}", color = UploadColor, fontWeight = FontWeight.SemiBold)
-                }
+                Text(text = "●", color = if (line.throughVpn && !line.ipAddress.isNullOrBlank()) (if (dark) Color(0xFF42CE91) else Color(0xFF1B8A4A)) else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SpeedTile(downloadText, downColor, Modifier.weight(1f))
+                SpeedTile(uploadText, upColor, Modifier.weight(1f))
+            }
+            SpeedSparkline(
+                download = line.downloadHistory.takeLast(60),
+                upload = line.uploadHistory.takeLast(60),
+                downloadColor = downColor,
+                uploadColor = upColor,
+                modifier = Modifier.fillMaxWidth().height(46.dp)
+            )
             Text(
                 text = trafficText,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            SpeedSparkline(
-                download = line.downloadHistory,
-                upload = line.uploadHistory,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(32.dp)
-            )
         }
+    }
+}
+
+@Composable
+private fun SpeedTile(value: String, color: Color, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+    ) {
+        Text(
+            text = value,
+            color = color,
+            style = MaterialTheme.typography.titleMedium,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        )
     }
 }
 
@@ -146,33 +173,40 @@ fun HomeStatusStrip(
 private fun SpeedSparkline(
     download: List<Float>,
     upload: List<Float>,
+    downloadColor: Color,
+    uploadColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
+        for (i in 1..3) {
+            val y = size.height * i / 4f
+            drawLine(Color.Gray.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+        }
         drawLine(
             color = Color.Gray.copy(alpha = 0.28f),
             start = Offset(0f, size.height - 1.dp.toPx()),
             end = Offset(size.width, size.height - 1.dp.toPx()),
             strokeWidth = 1.dp.toPx()
         )
-        drawSpeedPath(download, DownloadColor)
-        drawSpeedPath(upload, UploadColor)
+        val scale = maxOf(download.maxOrNull() ?: 0f, upload.maxOrNull() ?: 0f, 1f)
+        drawSpeedPath(download, downloadColor, scale)
+        drawSpeedPath(upload, uploadColor, scale)
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpeedPath(values: List<Float>, color: Color) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpeedPath(values: List<Float>, color: Color, maxValue: Float) {
     if (values.isEmpty()) return
-    val maxValue = (values.maxOrNull() ?: 1f).coerceAtLeast(1f)
     val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
     if (values.size == 1) {
         val y = size.height - (values[0] / maxValue) * size.height
         drawCircle(color = color, radius = 2.dp.toPx(), center = Offset(size.width, y))
         return
     }
+    val inset = 3.dp.toPx()
     val points = values.mapIndexed { index, value ->
         Offset(
-            x = index.toFloat() / values.lastIndex.toFloat() * size.width,
-            y = size.height - (value / maxValue) * (size.height - 2.dp.toPx()),
+            x = inset + index.toFloat() / values.lastIndex.toFloat() * (size.width - 2 * inset).coerceAtLeast(0f),
+            y = size.height - inset - (value / maxValue).coerceIn(0f, 1f) * (size.height - 2 * inset).coerceAtLeast(0f),
         )
     }
     val path = Path().apply {
@@ -190,6 +224,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpeedPath(value
         lineTo(points.first().x, size.height)
         close()
     }
-    drawPath(path = fill, color = color.copy(alpha = 0.16f))
+    drawPath(path = fill, brush = Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0f)), startY = 0f, endY = size.height))
     drawPath(path = path, color = color, style = stroke)
+    drawCircle(color = color, radius = 2.5.dp.toPx(), center = points.last())
 }

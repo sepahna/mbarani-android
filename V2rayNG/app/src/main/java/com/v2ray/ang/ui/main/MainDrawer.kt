@@ -1,5 +1,21 @@
 package com.v2ray.ang.ui.main
 
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import com.v2ray.ang.handler.AppLocaleManager
+import com.v2ray.ang.ui.QuickAccessActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -63,6 +79,14 @@ private val drawerItems = primaryDrawerItems + listOf(
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val language = LocalConfiguration.current.locales[0].language
+    val fa = language == "fa"
+    fun openSite(path: String) {
+        context.startActivity(Intent(context, QuickAccessActivity::class.java)
+            .putExtra(QuickAccessActivity.EXTRA_URL, "https://mbarani.ir" + path))
+    }
 
     ModalDrawerSheet(
         drawerState = drawerState,
@@ -77,7 +101,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(132.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -90,7 +114,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                         painter = painterResource(R.drawable.ic_barani_logo),
                         contentDescription = stringResource(R.string.app_name),
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(76.dp)
                             .clickable { onNavigate(MainDestination.QuickAccess) }
                     )
                     Text(
@@ -100,7 +124,50 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     )
                 }
             }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf(Triple(R.drawable.ic_telegram_24dp, "/channel", "Channel"),
+                    Triple(R.drawable.ic_home_24dp, "", "Website"),
+                    Triple(R.drawable.ic_feedback_24dp, "/support", "Support"),
+                    Triple(R.drawable.ic_cart_24dp, "", "Shop")).forEach { (icon, path, label) ->
+                    androidx.compose.material3.IconButton(onClick = { openSite(path) }) {
+                        Icon(painterResource(icon), contentDescription = label)
+                    }
+                }
+            }
+            AppDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = fa, onClick = { AppLocaleManager.setApplicationLanguage("fa") },
+                    label = { Text("🇮🇷 FA") }, modifier = Modifier.weight(1f))
+                FilterChip(selected = language == "en", onClick = { AppLocaleManager.setApplicationLanguage("en") },
+                    label = { Text("🇬🇧 EN") }, modifier = Modifier.weight(1f))
+            }
+            AppDivider()
             drawerItems.forEachIndexed { index, item ->
+                if (index == 1) {
+                    val shortcuts = listOf(
+                        Triple(R.drawable.ic_cloud_download_24dp, "/apps", if (fa) "برنامه‌ها" else "Apps"),
+                        Triple(R.drawable.ic_video_24dp, "/video", if (fa) "ویدیو" else "Videos"),
+                        Triple(R.drawable.ic_description_24dp, "/blog", if (fa) "بلاگ" else "Blog"),
+                        Triple(R.drawable.ic_drawer_game, "/games", if (fa) "بازی" else "Games"),
+                        Triple(R.drawable.ic_drawer_market, "/market", if (fa) "قیمت ارز و طلا" else "Currency & Gold"),
+                        Triple(R.drawable.ic_feedback_24dp, "/support", if (fa) "پشتیبانی" else "Support")
+                    )
+                    shortcuts.forEach { (icon, path, label) ->
+                        NavigationDrawerItem(label = { Text(label) }, selected = false,
+                            onClick = { openSite(path) }, icon = { Icon(painterResource(icon), null) },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding))
+                    }
+                    AppDivider()
+                }
+                if (item == MainDestination.About) {
+                    AppDivider()
+                    FreeToolsGrid(fa) { path ->
+                        scope.launch { drawerState.close() }
+                        context.startActivity(Intent(context, QuickAccessActivity::class.java)
+                            .putExtra(QuickAccessActivity.EXTRA_URL, "https://tools.baranix.ir" + path))
+                    }
+                    AppDivider()
+                }
                 if (index == primaryDrawerItems.size) AppDivider()
                 NavigationDrawerItem(
                     label = { Text(stringResource(item.labelRes)) },
@@ -109,6 +176,47 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     icon = { Icon(painterResource(item.iconRes), contentDescription = null) },
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
+            }
+        }
+    }
+}
+
+private data class DrawerTool(val icon: Int, val fa: String, val en: String, val path: String)
+
+@Composable
+private fun FreeToolsGrid(fa: Boolean, onOpen: (String) -> Unit) {
+    val tools = listOf(
+        DrawerTool(R.drawable.ic_tool_edit, "ویرایش عکس", "Image editor", "/image-generic/editor"),
+        DrawerTool(R.drawable.ic_tool_compress, "فشرده‌سازی عکس", "Compress", "/image-generic/compress"),
+        DrawerTool(R.drawable.ic_tool_qr, "QR", "QR", "/image-generic/qr-code"),
+        DrawerTool(R.drawable.ic_tool_pdf, "ابزار PDF", "PDF tools", "/categories/pdf"),
+        DrawerTool(R.drawable.ic_video_24dp, "ابزار ویدیو", "Video tools", "/categories/video"),
+        DrawerTool(R.drawable.ic_tool_audio, "ابزار صدا", "Audio tools", "/categories/audio"),
+        DrawerTool(R.drawable.ic_tool_text, "ابزار متن", "Text tools", "/categories/string"),
+        DrawerTool(R.drawable.ic_tool_more, "ابزار بیشتر", "More tools", "/")
+    )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(if (fa) "ابزار رایگان" else "Free Tools",
+            style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(horizontal = 8.dp))
+        tools.chunked(4).forEach { items ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                items.forEach { tool ->
+                    Surface(onClick = { onOpen(tool.path) }, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Column(Modifier.padding(horizontal = 2.dp, vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Box(Modifier.size(32.dp).background(
+                                Brush.linearGradient(listOf(Color(0xFF06B6D4), Color(0xFF2563EB))),
+                                RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                                Icon(painterResource(tool.icon), null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            }
+                            Text(if (fa) tool.fa else tool.en, fontSize = 10.sp, lineHeight = 13.sp,
+                                textAlign = TextAlign.Center, minLines = 3, maxLines = 3)
+                        }
+                    }
+                }
             }
         }
     }

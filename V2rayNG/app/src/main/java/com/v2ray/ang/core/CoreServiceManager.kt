@@ -123,6 +123,7 @@ object CoreServiceManager {
         currentVpnInterface = vpnInterface
         launchCore(service, vpnInterface)
         startNetworkMonitor(service)
+        com.v2ray.ang.handler.ConnectionMonitor.start()
     }
 
     @Throws(Exception::class)
@@ -191,6 +192,7 @@ object CoreServiceManager {
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
+        com.v2ray.ang.handler.ConnectionMonitor.stop()
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
 

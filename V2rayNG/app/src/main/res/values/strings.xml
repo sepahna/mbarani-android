@@ -466,6 +466,23 @@
     <string name="home_speed_up">Upload %1$s</string>
     <string name="home_traffic_session">Traffic %1$s</string>
     <string name="home_line_summary">%1$s, %2$s, %3$s, %4$s, %5$s</string>
+    <string name="home_slide_line">Line status</string>
+    <string name="home_slide_speed">Speed test</string>
+    <string name="home_slide_banner">Banner</string>
+    <string name="home_banner_test">Test banner</string>
+    <string name="home_banner_open">Opens the site</string>
+    <string name="home_speedtest_ping">Ping</string>
+    <string name="home_speedtest_jitter">Jitter</string>
+    <string name="home_speedtest_download">Download</string>
+    <string name="home_speedtest_upload">Upload</string>
+    <string name="home_speedtest_start">Start</string>
+    <string name="home_speedtest_again">Test again</string>
+    <string name="home_speedtest_need_vpn">Turn VPN on to test this server</string>
+    <string name="home_speedtest_phase_ping">Measuring ping…</string>
+    <string name="home_speedtest_phase_download">Measuring download…</string>
+    <string name="home_speedtest_phase_upload">Measuring upload…</string>
+    <string name="home_speedtest_failed">Test failed</string>
+    <string name="home_speedtest_placeholder">—</string>
     <string name="connection_running_task_left">Tests running: %s</string>
 
     <string name="import_subscription_success">Subscription imported successfully</string>

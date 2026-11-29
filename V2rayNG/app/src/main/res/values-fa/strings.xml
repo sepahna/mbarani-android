@@ -466,6 +466,23 @@
     <string name="home_speed_up">آپلود %1$s</string>
     <string name="home_traffic_session">ترافیک %1$s</string>
     <string name="home_line_summary">%1$s، %2$s، %3$s، %4$s، %5$s</string>
+    <string name="home_slide_line">وضعیت خط</string>
+    <string name="home_slide_speed">تست سرعت</string>
+    <string name="home_slide_banner">بنر</string>
+    <string name="home_banner_test">بنر آزمایشی</string>
+    <string name="home_banner_open">باز کردن سایت</string>
+    <string name="home_speedtest_ping">پینگ</string>
+    <string name="home_speedtest_jitter">جیتر</string>
+    <string name="home_speedtest_download">دانلود</string>
+    <string name="home_speedtest_upload">آپلود</string>
+    <string name="home_speedtest_start">شروع</string>
+    <string name="home_speedtest_again">تست دوباره</string>
+    <string name="home_speedtest_need_vpn">برای تست، وی‌پی‌ان را روشن کنید</string>
+    <string name="home_speedtest_phase_ping">در حال سنجش پینگ…</string>
+    <string name="home_speedtest_phase_download">در حال سنجش دانلود…</string>
+    <string name="home_speedtest_phase_upload">در حال سنجش آپلود…</string>
+    <string name="home_speedtest_failed">تست ناموفق بود</string>
+    <string name="home_speedtest_placeholder">—</string>
     <string name="connection_running_task_left">آزمایش‌های در حال اجرا: %s</string>
 
     <string name="import_subscription_success">اشتراک با موفقیت وارد شد</string>
