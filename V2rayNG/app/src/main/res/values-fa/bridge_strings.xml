@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_vpn">VPN</string>
+    <string name="bridge_services">خدمات</string>
+    <string name="bridge_account">حساب من</string>
+    <string name="bridge_support">پشتیبانی</string>
+    <string name="bridge_mock_notice">فقط داده‌های ساختگی محلی؛ بدون خرید یا حساب واقعی.</string>
+    <string name="bridge_announcement">اطلاعیه آزمایشی: به آلفا ۲ خوش آمدید.</string>
+    <string name="bridge_plans">پلن‌های نمونه</string>
+    <string name="bridge_plan">%1$d گیگابایت — %2$d تومان (آزمایشی)</string>
+    <string name="bridge_servers">وضعیت نمونه سرورها</string>
+    <string name="bridge_server">%1$s: %2$s</string>
+    <string name="bridge_online">آنلاین</string>
+    <string name="bridge_offline">آفلاین</string>
+    <string name="bridge_demo_account">حساب آزمایشی: %1$s</string>
+    <string name="bridge_remaining">باقی‌مانده: %1$d گیگابایت</string>
+    <string name="bridge_signin_disabled">ورود و پرداخت واقعی غیرفعال است.</string>
+    <string name="bridge_demo_support">پشتیبانی آزمایشی: ارسال تیکت غیرفعال است.</string>
+</resources>

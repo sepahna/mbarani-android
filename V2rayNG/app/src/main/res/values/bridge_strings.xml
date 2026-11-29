@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_vpn">VPN</string>
+    <string name="bridge_services">Services</string>
+    <string name="bridge_account">Account</string>
+    <string name="bridge_support">Support</string>
+    <string name="bridge_mock_notice">Local demo data only — no real purchases or accounts.</string>
+    <string name="bridge_announcement">Demo announcement: welcome to Alpha 2.</string>
+    <string name="bridge_plans">Sample plans</string>
+    <string name="bridge_plan">%1$d GB — %2$d toman (demo)</string>
+    <string name="bridge_servers">Sample server status</string>
+    <string name="bridge_server">%1$s: %2$s</string>
+    <string name="bridge_online">Online</string>
+    <string name="bridge_offline">Offline</string>
+    <string name="bridge_demo_account">Demo account: %1$s</string>
+    <string name="bridge_remaining">Remaining: %1$d GB</string>
+    <string name="bridge_signin_disabled">Real sign-in and payment are disabled.</string>
+    <string name="bridge_demo_support">Demo support: ticket submission is disabled.</string>
+</resources>
