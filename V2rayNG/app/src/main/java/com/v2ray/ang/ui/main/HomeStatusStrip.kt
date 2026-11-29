@@ -96,8 +96,8 @@ fun HomeStatusStrip(
         Column(
             modifier = Modifier
                 .clearAndSetSemantics {}
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = flag.ifEmpty { "\uD83C\uDF10" }, fontSize = 26.sp)
@@ -138,7 +138,7 @@ fun HomeStatusStrip(
                 upload = line.uploadHistory.takeLast(60),
                 downloadColor = downColor,
                 uploadColor = upColor,
-                modifier = Modifier.fillMaxWidth().height(56.dp)
+                modifier = Modifier.fillMaxWidth().height(46.dp)
             )
             Text(
                 text = trafficText,
@@ -163,7 +163,7 @@ private fun SpeedTile(value: String, color: Color, modifier: Modifier = Modifier
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }
 }
