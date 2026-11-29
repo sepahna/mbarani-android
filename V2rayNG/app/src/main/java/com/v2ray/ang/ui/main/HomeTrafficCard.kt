@@ -15,22 +15,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.util.TrafficLedger
 import com.v2ray.ang.extension.toTrafficString
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun HomeTrafficCard(modifier: Modifier = Modifier) {
+fun HomeTrafficCard(modifier: Modifier = Modifier, active: Boolean = true) {
     val context = LocalContext.current
     var period by remember { mutableIntStateOf(1) }
     var series by remember { mutableStateOf(List(3) { emptyList<TrafficLedger.Usage>() }) }
-    LaunchedEffect(context) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(context, active, lifecycle) {
+        if (!active) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
         while (true) {
             series = withContext(Dispatchers.IO) { (0..2).map { TrafficLedger.read(context,it) } }
-            delay(5000)
+            delay(10000)
+        }
         }
     }
-    val totals = series.map { it.fold(TrafficLedger.Usage()) { a,b -> a+b } }
+    val totals = remember(series) { series.map { it.fold(TrafficLedger.Usage()) { a,b -> a+b } } }
     val values = series[period]
     val accent = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.15f)
