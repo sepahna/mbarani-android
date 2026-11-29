@@ -43,8 +43,8 @@ import com.v2ray.ang.R
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.extension.toTrafficString
 
-private val DownloadColor = Color(0xFF1B8A4A)
-private val UploadColor = Color(0xFF7C4DFF)
+private val DownloadColor = Color(0xFF087F79)
+private val UploadColor = Color(0xFF245FC5)
 
 @Composable
 fun HomeStatusStrip(
@@ -53,8 +53,8 @@ fun HomeStatusStrip(
     modifier: Modifier = Modifier,
 ) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val downColor = if (dark) Color(0xFF42CE91) else DownloadColor
-    val upColor = if (dark) Color(0xFFAD92FF) else UploadColor
+    val downColor = if (dark) Color(0xFF2DD4BF) else DownloadColor
+    val upColor = if (dark) Color(0xFF609BFF) else UploadColor
     val line by mainViewModel.homeLine.collectAsStateWithLifecycle()
     var showFullIp by rememberSaveable(line.ipAddress) { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
@@ -127,7 +127,7 @@ fun HomeStatusStrip(
                             }
                     )
                 }
-                Text(text = "●", color = if (line.throughVpn && !line.ipAddress.isNullOrBlank()) downColor else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                Text(text = "●", color = if (line.throughVpn && !line.ipAddress.isNullOrBlank()) (if (dark) Color(0xFF42CE91) else Color(0xFF1B8A4A)) else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SpeedTile(downloadText, downColor, Modifier.weight(1f))
