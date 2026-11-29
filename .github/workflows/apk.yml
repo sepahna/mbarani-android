@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - master
-      - test/home-speed-reliability
+      - test/home-wave-next
   workflow_dispatch:
 
 permissions:
@@ -143,6 +143,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK release
+        if: github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
