@@ -47,6 +47,7 @@ fun MainScreen(
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
+    var serviceTab by rememberSaveable { mutableStateOf(0) }
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
@@ -261,18 +262,23 @@ fun MainScreen(
                 )
             },
             bottomBar = {
-                MainBottomBar(
+                Column {
+                if (serviceTab == 0) MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction
                 )
+                BridgeNavigation(serviceTab) { serviceTab = it }
+                }
             },
             floatingActionButton = {},
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
 
-            if (groups.isNotEmpty()) {
+            if (serviceTab != 0) {
+                BridgePage(serviceTab, Modifier.fillMaxSize().padding(innerPadding))
+            } else if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
