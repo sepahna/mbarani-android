@@ -122,7 +122,7 @@ class QuickAccessActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         val requested = intent.getStringExtra(EXTRA_URL).orEmpty()
-        val startUrl = if (requested.startsWith("https://mbarani.ir")) {
+        val startUrl = if (Uri.parse(requested).let { it.scheme == "https" && it.host in listOf("mbarani.ir", "www.mbarani.ir") }) {
             requested
         } else {
             AppConfig.SITE_URL
@@ -156,157 +156,6 @@ private fun guessVideoMime(url: String): String {
     }
 }
 
-private const val SITE_FIX_SCRIPT = """
-(function(){
-  if (window.__mbAppFix) return;
-  window.__mbAppFix = true;
-  var css = document.createElement('style');
-  css.textContent = [
-    'html,body,#root{background-color:#07111f;min-height:100%;color:#e8eef8}',
-    '.aspect-video{min-height:160px}',
-    'video,iframe{max-width:100%;background:#111}',
-    'video{pointer-events:auto !important}',
-    '[class*="92dvh"]{max-height:min(92vh,40rem)}'
-  ].join('');
-  document.documentElement.appendChild(css);
-
-  function mediaUrl(v){
-    return (v.currentSrc || v.src || '').trim();
-  }
-
-  function needsExternal(url){
-    return /\.(mov|qt|avi|wmv|flv|mkv)(\?|#|$)/i.test(url || '');
-  }
-
-  function isModalVideo(v){
-    return !!(v.closest('[class*="fixed inset-0"]') || v.closest('[class*="z-[120]"]'));
-  }
-
-  function openExternal(url){
-    if (!url || !window.MbaraniApp || !window.MbaraniApp.openMedia) return false;
-    try { window.MbaraniApp.openMedia(url); return true; } catch (_) { return false; }
-  }
-
-  function mark(v){
-    if (!v || v.dataset.mbInline) return;
-    v.dataset.mbInline = '1';
-    v.setAttribute('playsinline','');
-    v.setAttribute('webkit-playsinline','');
-    v.playsInline = true;
-
-    var url = mediaUrl(v);
-    var modal = isModalVideo(v);
-
-    if (needsExternal(url)) {
-      var open = function(e){
-        if (e) {
-          try { e.preventDefault(); e.stopPropagation(); } catch (_) {}
-        }
-        try { v.pause(); } catch (_) {}
-        openExternal(mediaUrl(v) || url);
-      };
-      v.addEventListener('play', open, true);
-      v.addEventListener('click', open, true);
-      v.addEventListener('error', open, true);
-      // Fullscreen player for .mov cannot play inside Android WebView.
-      if (modal) {
-        setTimeout(function(){ open(null); }, 50);
-      }
-      return;
-    }
-
-    if (modal) {
-      v.setAttribute('controls','controls');
-      v.controls = true;
-    }
-
-    v.addEventListener('error', function(){
-      openExternal(mediaUrl(v));
-    });
-
-    v.addEventListener('play', function(){
-      if (v.readyState < 2) {
-        setTimeout(function(){
-          if (v.paused) return;
-          if (v.currentTime < 0.05 && v.readyState < 2) {
-            openExternal(mediaUrl(v));
-          }
-        }, 1200);
-      }
-    }, true);
-
-    if (modal) {
-      try {
-        var p = v.play();
-        if (p && p.catch) {
-          p.catch(function(){ openExternal(mediaUrl(v)); });
-        }
-      } catch (_) {
-        openExternal(mediaUrl(v));
-      }
-    }
-  }
-
-  function unlockMedia(){
-    document.querySelectorAll('video').forEach(mark);
-    document.querySelectorAll('iframe').forEach(function(frame){
-      try {
-        frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen');
-        frame.setAttribute('allowfullscreen', 'true');
-      } catch (_) {}
-    });
-  }
-  new MutationObserver(unlockMedia).observe(document.documentElement, {childList:true, subtree:true});
-  unlockMedia();
-})();
-"""
-
-private val legacyCssCache = HashMap<String, ByteArray>()
-
-private fun legacyStylesheet(request: WebResourceRequest): WebResourceResponse? {
-    val uri = request.url ?: return null
-    if (!uri.host.equals("mbarani.ir", ignoreCase = true)) return null
-    val path = uri.path ?: return null
-    if (!path.startsWith("/assets/index-") || !path.endsWith(".css") || path.contains(".legacy.")) {
-        return null
-    }
-    val legacy = uri.buildUpon().path(path.removeSuffix(".css") + ".legacy.css").build().toString()
-    val cached = synchronized(legacyCssCache) { legacyCssCache[legacy] }
-    val bytes = cached ?: downloadLegacyCss(legacy) ?: return null
-    return WebResourceResponse("text/css", "utf-8", ByteArrayInputStream(bytes))
-}
-
-private fun downloadLegacyCss(url: String): ByteArray? {
-    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-        instanceFollowRedirects = true
-        connectTimeout = 15000
-        readTimeout = 20000
-        setRequestProperty("Accept", "text/css,*/*")
-    }
-    return try {
-        if (connection.responseCode !in 200..299) return null
-        connection.inputStream.use { it.readBytes() }.also { bytes ->
-            synchronized(legacyCssCache) { legacyCssCache[url] = bytes }
-        }
-    } catch (_: Exception) {
-        null
-    } finally {
-        connection.disconnect()
-    }
-}
-
-private class SiteJsBridge(
-    private val onOpenMedia: (String) -> Unit
-) {
-    @JavascriptInterface
-    fun openMedia(url: String?) {
-        val target = url?.trim().orEmpty()
-        if (target.startsWith("https://") || target.startsWith("http://")) {
-            onOpenMedia(target)
-        }
-    }
-}
-
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SiteScreen(
@@ -318,8 +167,10 @@ private fun SiteScreen(
 ) {
     var progress by remember { mutableIntStateOf(0) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    var exitFullscreen by remember { mutableStateOf<(() -> Unit)?>(null) }
 
     fun goBack() {
+        exitFullscreen?.let { it(); return }
         val page = webView
         if (page != null && page.canGoBack()) page.goBack() else onBackClick()
     }
@@ -366,6 +217,12 @@ private fun SiteScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
+                onRelease = { view ->
+                    exitFullscreen?.invoke()
+                    view.stopLoading()
+                    view.destroy()
+                    webView = null
+                },
                 factory = { context ->
                     WebView(context).apply {
                         val cookies = CookieManager.getInstance()
@@ -380,18 +237,17 @@ private fun SiteScreen(
                         settings.useWideViewPort = true
                         settings.loadWithOverviewMode = false
                         settings.mediaPlaybackRequiresUserGesture = false
-                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        settings.javaScriptCanOpenWindowsAutomatically = false
                         settings.setSupportMultipleWindows(false)
-                        settings.allowFileAccess = true
-                        settings.allowContentAccess = true
-                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             settings.isAlgorithmicDarkeningAllowed = false
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             @Suppress("DEPRECATION")
                             settings.forceDark = WebSettings.FORCE_DARK_OFF
                         }
-                        addJavascriptInterface(SiteJsBridge(onOpenMedia), "MbaraniApp")
                         webChromeClient = object : WebChromeClient() {
                             private var customView: View? = null
                             private var customCallback: CustomViewCallback? = null
@@ -405,7 +261,7 @@ private fun SiteScreen(
                             }
 
                             override fun onPermissionRequest(request: PermissionRequest?) {
-                                request?.grant(request.resources)
+                                request?.deny()
                             }
 
                             override fun onShowFileChooser(
@@ -425,6 +281,7 @@ private fun SiteScreen(
                             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                                 if (view == null) return
                                 onHideCustomView()
+                                exitFullscreen = { onHideCustomView() }
                                 customView = view
                                 customCallback = callback
                                 (context as? Activity)?.addContentView(
@@ -440,31 +297,20 @@ private fun SiteScreen(
                                 val shown = customView ?: return
                                 (shown.parent as? ViewGroup)?.removeView(shown)
                                 customCallback?.onCustomViewHidden()
+                                exitFullscreen = null
                                 customView = null
                                 customCallback = null
                             }
                         }
                         webViewClient = object : WebViewClient() {
-                            override fun shouldInterceptRequest(
-                                view: WebView?,
-                                request: WebResourceRequest
-                            ): WebResourceResponse? = legacyStylesheet(request)
-
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                view?.evaluateJavascript(SITE_FIX_SCRIPT, null)
-                            }
-
                             override fun shouldOverrideUrlLoading(
                                 view: WebView,
                                 request: WebResourceRequest
                             ): Boolean {
                                 val target = request.url?.toString().orEmpty()
-                                if (QuickAccessVideo.shouldOpenExternally(target)) {
-                                    onOpenMedia(target)
-                                    return true
-                                }
                                 val scheme = request.url.scheme.orEmpty()
                                 if (scheme == "http" || scheme == "https") return false
+                                if (!request.isForMainFrame || !request.hasGesture() || scheme !in listOf("tel", "mailto", "tg", "v2rayng")) return true
                                 runCatching {
                                     view.context.startActivity(
                                         Intent(Intent.ACTION_VIEW, request.url)
@@ -472,6 +318,9 @@ private fun SiteScreen(
                                 }
                                 return true
                             }
+                        }
+                        setDownloadListener { url, _, _, _, _ ->
+                            if (Uri.parse(url).scheme == "https") runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                         }
                         loadUrl(startUrl)
                         webView = this
