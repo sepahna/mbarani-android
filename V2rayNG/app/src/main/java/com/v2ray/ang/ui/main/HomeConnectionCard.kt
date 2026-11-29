@@ -19,41 +19,60 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.handler.ConnectionMonitor
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
-fun HomeConnectionCard(running: Boolean, modifier: Modifier = Modifier) {
+fun HomeConnectionCard(running: Boolean, modifier: Modifier = Modifier, active: Boolean = true) {
     val context = LocalContext.current
     var raw by remember { mutableStateOf("") }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var network by remember { mutableStateOf("Unknown") }
-    LaunchedEffect(running) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(running, active, lifecycle) {
+        if (!active) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
         while (true) {
-            raw = if (running) ConnectionMonitor.snapshot() else ""
+            raw = if (running) withContext(Dispatchers.IO) { ConnectionMonitor.snapshot() } else ""
             now = SystemClock.elapsedRealtime()
-            network = runCatching {
+            if (!running) break
+            delay(1000)
+        }
+        }
+    }
+    LaunchedEffect(active, lifecycle) {
+        if (!active) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        while (true) {
+            now = SystemClock.elapsedRealtime()
+            network = withContext(Dispatchers.IO) { runCatching {
                 val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
                 val caps = cm.allNetworks.mapNotNull { cm.getNetworkCapabilities(it) }.filter { !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) }
                 val wifi = caps.any { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
                 val mobile = caps.any { it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) }
                 when { wifi && mobile -> "Wi-Fi / Mobile"; wifi -> "Wi-Fi"; mobile -> "Mobile data"; else -> "Unknown" }
-            }.getOrDefault("Unknown")
-            delay(1000)
+            }.getOrDefault("Unknown") }
+            delay(10000)
+        }
         }
     }
-    val parts = raw.split("|")
+    val parts = remember(raw) { raw.split("|") }
     val start = parts.getOrNull(0)?.toLongOrNull() ?: now
     fun number(i: Int) = parts.getOrNull(i)?.toIntOrNull() ?: 0
     val good = number(1)
     val bad = number(2)
     val status = number(5)
-    val history = parts.getOrNull(6).orEmpty().split(",").mapNotNull {
+    val history = remember(raw) { parts.getOrNull(6).orEmpty().split(",").mapNotNull {
         val p = it.split(":")
         val k = p.getOrNull(0)?.toLongOrNull()
         val v = p.getOrNull(1)?.toIntOrNull()
         if (k != null && v != null) k to v else null
-    }.toMap()
+    }.toMap() }
     val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val colors = listOf(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.25f), if(dark) Color(0xFF2DD4BF) else Color(0xFF087F79), if(dark) Color(0xFFF3BA63) else Color(0xFF946000), MaterialTheme.colorScheme.error, if(dark) Color(0xFF609BFF) else Color(0xFF245FC5))
     val elapsed = if (running && raw.isNotEmpty()) ((now-start)/1000).coerceAtLeast(0) else 0L
