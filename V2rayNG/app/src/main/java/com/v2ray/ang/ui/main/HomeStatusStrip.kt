@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
@@ -137,7 +138,7 @@ fun HomeStatusStrip(
                 upload = line.uploadHistory.takeLast(60),
                 downloadColor = downColor,
                 uploadColor = upColor,
-                modifier = Modifier.fillMaxWidth().height(32.dp)
+                modifier = Modifier.fillMaxWidth().height(56.dp)
             )
             Text(
                 text = trafficText,
@@ -176,13 +177,16 @@ private fun SpeedSparkline(
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
+        for (i in 1..3) {
+            val y = size.height * i / 4f
+            drawLine(Color.Gray.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+        }
         drawLine(
             color = Color.Gray.copy(alpha = 0.28f),
             start = Offset(0f, size.height - 1.dp.toPx()),
             end = Offset(size.width, size.height - 1.dp.toPx()),
             strokeWidth = 1.dp.toPx()
         )
-        drawLine(Color.Gray.copy(alpha = 0.12f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), strokeWidth = 1.dp.toPx())
         val scale = maxOf(download.maxOrNull() ?: 0f, upload.maxOrNull() ?: 0f, 1f)
         drawSpeedPath(download, downloadColor, scale)
         drawSpeedPath(upload, uploadColor, scale)
@@ -197,10 +201,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpeedPath(value
         drawCircle(color = color, radius = 2.dp.toPx(), center = Offset(size.width, y))
         return
     }
+    val inset = 3.dp.toPx()
     val points = values.mapIndexed { index, value ->
         Offset(
-            x = index.toFloat() / values.lastIndex.toFloat() * size.width,
-            y = size.height - (value / maxValue) * (size.height - 2.dp.toPx()),
+            x = inset + index.toFloat() / values.lastIndex.toFloat() * (size.width - 2 * inset).coerceAtLeast(0f),
+            y = size.height - inset - (value / maxValue).coerceIn(0f, 1f) * (size.height - 2 * inset).coerceAtLeast(0f),
         )
     }
     val path = Path().apply {
@@ -218,6 +223,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpeedPath(value
         lineTo(points.first().x, size.height)
         close()
     }
-    drawPath(path = fill, color = color.copy(alpha = 0.08f))
+    drawPath(path = fill, brush = Brush.verticalGradient(listOf(color.copy(alpha = 0.28f), color.copy(alpha = 0f)), startY = 0f, endY = size.height))
     drawPath(path = path, color = color, style = stroke)
+    drawCircle(color = color, radius = 2.5.dp.toPx(), center = points.last())
 }
