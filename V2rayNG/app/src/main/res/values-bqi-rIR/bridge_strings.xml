@@ -16,4 +16,14 @@
     <string name="bridge_remaining">باقی‌مانده: %1$d گیگابایت</string>
     <string name="bridge_signin_disabled">ورود و پرداخت واقعی غیرفعال است.</string>
     <string name="bridge_demo_support">پشتیبانی آزمایشی: ارسال تیکت غیرفعال است.</string>
+    <string name="bridge_external_disabled">لینک‌های خارجی در نسخه آلفا غیرفعال‌اند.</string>
+    <string name="bridge_scenario">سناریوی آزمایشی</string>
+    <string name="bridge_scenario_ready">داده نمونه</string>
+    <string name="bridge_scenario_empty">خالی</string>
+    <string name="bridge_scenario_error">خطا</string>
+    <string name="bridge_scenario_offline">آفلاین</string>
+    <string name="bridge_offline_notice">حالت آفلاین شبیه‌سازی‌شده؛ داده‌های محلی.</string>
+    <string name="bridge_empty_notice">داده نمونه موجود نیست.</string>
+    <string name="bridge_error_notice">خطای شبیه‌سازی‌شده؛ برای تلاش مجدد داده نمونه را انتخاب کنید.</string>
+    <string name="bridge_demo_banner">بارانی آلفا — بنر آزمایشی</string>
 </resources>

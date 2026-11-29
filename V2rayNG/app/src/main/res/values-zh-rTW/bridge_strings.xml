@@ -16,4 +16,14 @@
     <string name="bridge_remaining">Remaining: %1$d GB</string>
     <string name="bridge_signin_disabled">Real sign-in and payment are disabled.</string>
     <string name="bridge_demo_support">Demo support: ticket submission is disabled.</string>
+    <string name="bridge_external_disabled">External links are disabled in Alpha.</string>
+    <string name="bridge_scenario">Demo scenario</string>
+    <string name="bridge_scenario_ready">Sample data</string>
+    <string name="bridge_scenario_empty">Empty</string>
+    <string name="bridge_scenario_error">Error</string>
+    <string name="bridge_scenario_offline">Offline</string>
+    <string name="bridge_offline_notice">Simulated offline mode — local sample data.</string>
+    <string name="bridge_empty_notice">No sample data.</string>
+    <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
+    <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
 </resources>

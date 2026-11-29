@@ -127,7 +127,7 @@ object AppConfig {
     const val GITHUB_RAW_URL = "https://raw.githubusercontent.com"
     const val GITHUB_DOWNLOAD_URL = "$GITHUB_URL/%s/releases/latest/download"
     const val ANDROID_PACKAGE_NAME_LIST_URL = "$GITHUB_RAW_URL/2dust/androidpackagenamelist/master/proxy.txt"
-    const val SITE_URL = "https://mbarani.ir"
+    const val SITE_URL = "https://alpha.invalid"
 
     /** Built-in group filled from the public site feed. Users cannot delete or retarget it. */
     const val FREE_SUBSCRIPTION_ID = "__free_subscription__"
@@ -146,7 +146,7 @@ object AppConfig {
     const val APP_ISSUES_URL = "$APP_URL/issues"
     const val APP_WIKI_MODE = "$GITHUB_URL/2dust/v2rayNG/wiki/Mode"
     const val APP_PRIVACY_POLICY = "$GITHUB_RAW_URL/2dust/v2rayNG/master/CR.md"
-    const val APP_PROMOTION_URL = "aHR0cHM6Ly9tYmFyYW5pLmlyLw=="
+    const val APP_PROMOTION_URL = "aHR0cHM6Ly9hbHBoYS5pbnZhbGlk"
     const val TG_CHANNEL_URL = "$SITE_URL/channel"
     const val DELAY_TEST_URL = "https://www.gstatic.com/generate_204"
     const val DELAY_TEST_URL2 = "https://www.google.com/generate_204"

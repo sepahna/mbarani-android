@@ -369,7 +369,7 @@ class MainViewModel(
                 delay(32)
                 dataSource.initAssets()
                 dataSource.syncSubscriptions()
-                launch(ioDispatcher) { refreshBuiltinFreeGroup() }
+                // Alpha uses local fixtures; never fetch the built-in production feed here.
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -608,37 +608,7 @@ class MainViewModel(
     }
 
     private fun checkFreeConfigs() {
-        launchLoading {
-            withContext(ioDispatcher) {
-                try {
-                    val item = dataSource.getSubscriptionItem(AppConfig.FREE_SUBSCRIPTION_ID)
-                    if (item == null) {
-                        toast(R.string.title_update_subscription_no_subscription)
-                        return@withContext
-                    }
-                    val result = dataSource.updateConfigViaSub(
-                        SubscriptionCache(AppConfig.FREE_SUBSCRIPTION_ID, item)
-                    )
-                    when (FreeSubscription.interpretCheck(result)) {
-                        FreeSubscription.ConfigCheck.Arrived -> {
-                            setupGroupTab(forceRefresh = true)
-                            refreshSelectedGuid()
-                        }
-
-                        FreeSubscription.ConfigCheck.NothingNew ->
-                            toast(R.string.free_group_check_empty)
-
-                        FreeSubscription.ConfigCheck.Failed ->
-                            toastError(R.string.toast_failure)
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Free config check failed", e)
-                    toastError(R.string.toast_failure)
-                }
-            }
-        }
+        toast(R.string.free_group_check_empty)
     }
 
     private fun importConfigViaSub(subId: String) {

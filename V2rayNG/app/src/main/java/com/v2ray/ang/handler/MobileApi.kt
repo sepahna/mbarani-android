@@ -11,6 +11,7 @@ internal data class MobileSnapshot(
     val account: MockAccount,
     val servers: List<MockServer>,
     val announcementVisible: Boolean,
+    val bannerVisible: Boolean,
     val updateAvailable: Boolean,
 )
 
@@ -27,6 +28,25 @@ internal object MockMobileApi : MobileApi {
         account = MockAccount("DEMO-001", 12),
         servers = listOf(MockServer("DEMO-A", true), MockServer("DEMO-B", false)),
         announcementVisible = true,
+        bannerVisible = true,
         updateAvailable = false,
     )
 }
+
+internal enum class MockScenario { POPULATED, EMPTY, ERROR, OFFLINE }
+
+internal sealed interface BridgeResult {
+    data class Ready(val snapshot: MobileSnapshot) : BridgeResult
+    data object Empty : BridgeResult
+    data object Error : BridgeResult
+    data class Offline(val snapshot: MobileSnapshot) : BridgeResult
+}
+
+/** Deterministic scenarios for testing the bridge without any network or storage. */
+internal fun mockBridgeResult(scenario: MockScenario, api: MobileApi = MockMobileApi): BridgeResult =
+    when (scenario) {
+        MockScenario.POPULATED -> BridgeResult.Ready(api.bootstrap())
+        MockScenario.EMPTY -> BridgeResult.Empty
+        MockScenario.ERROR -> BridgeResult.Error
+        MockScenario.OFFLINE -> BridgeResult.Offline(api.bootstrap())
+    }

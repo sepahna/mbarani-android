@@ -54,8 +54,8 @@ object FreeSubscription {
     fun pin(item: SubscriptionItem) {
         item.remarks = REMARKS
         item.url = AppConfig.FREE_SUBSCRIPTION_URL
-        item.enabled = true
-        item.autoUpdate = true
+        item.enabled = false
+        item.autoUpdate = false
         item.updateInterval = AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES
         item.allowInsecureUrl = false
     }

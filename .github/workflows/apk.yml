@@ -117,6 +117,7 @@ jobs:
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           chmod 755 gradlew
+          ./gradlew :app:testPlaystoreDebugUnitTest --tests com.v2ray.ang.handler.MockMobileApiTest --stacktrace
           ./gradlew assemblePlaystoreDebug --stacktrace
 
       - name: Upload APK artifacts
