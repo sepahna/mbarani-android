@@ -69,7 +69,6 @@ fun HomeLineCarousel(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     var cardHeight by remember { mutableStateOf(0.dp) }
-    val speed by speedTestViewModel.state.collectAsStateWithLifecycle()
     val slideNames = listOf(
         stringResource(R.string.home_slide_line),
         stringResource(R.string.home_slide_speed),
@@ -98,7 +97,7 @@ fun HomeLineCarousel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(cardHeight),
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = 0,
             ) { page ->
                 when (page) {
                     0 -> HomeStatusStrip(
@@ -106,13 +105,16 @@ fun HomeLineCarousel(
                         onRefresh = onRefresh,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    1 -> HomeSpeedTestCard(
+                    1 -> {
+                        val speed by speedTestViewModel.state.collectAsStateWithLifecycle()
+                        HomeSpeedTestCard(
                         state = speed,
                         onStart = { speedTestViewModel.start(useTunnel = vpnRunning) },
                         modifier = Modifier.fillMaxSize(),
                     )
-                    2 -> HomeConnectionCard(vpnRunning, Modifier.fillMaxSize())
-                    else -> HomeTrafficCard(Modifier.fillMaxSize())
+                    }
+                    2 -> HomeConnectionCard(vpnRunning, Modifier.fillMaxSize(), active = pagerState.settledPage == 2)
+                    else -> HomeTrafficCard(Modifier.fillMaxSize(), active = pagerState.settledPage == 3)
                 }
             }
         }
