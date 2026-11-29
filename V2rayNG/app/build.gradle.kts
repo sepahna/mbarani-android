@@ -10,11 +10,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ir.mbarani.client"
+        applicationId = "ir.mbarani.client.alpha"
         minSdk = 24
         targetSdk = 37
-        versionCode = 792
-        versionName = "2.4.0-alpha1"
+        versionCode = 793
+        versionName = "2.4.0-alpha2"
+        resValue("string", "alpha_app_label", "Barani Alpha")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

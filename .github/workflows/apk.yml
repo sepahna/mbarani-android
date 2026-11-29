@@ -112,32 +112,17 @@ jobs:
           echo "Failed to download Gradle after retries"
           exit 1
 
-      - name: Build release APK
+      - name: Build isolated debug APK
         working-directory: V2rayNG
-        env:
-          STORE_B64: ${{ secrets.APP_KEYSTORE_BASE64 }}
-          STORE_PASS: ${{ secrets.APP_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.APP_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.APP_KEY_PASSWORD }}
         run: |
-          if [ -z "$STORE_B64" ] || [ -z "$STORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-            echo "Release signing secrets are missing."
-            exit 1
-          fi
-          echo "$STORE_B64" | base64 -d > "$RUNNER_TEMP/barani-release.p12"
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           chmod 755 gradlew
-          ./gradlew assemblePlaystoreRelease --stacktrace \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/barani-release.p12" \
-            -Pandroid.injected.signing.store.password="$STORE_PASS" \
-            -Pandroid.injected.signing.store.type=pkcs12 \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          ./gradlew assemblePlaystoreDebug --stacktrace
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: barani-universal
-          path: V2rayNG/app/build/outputs/apk/playstore/release/*universal*.apk
+          name: barani-alpha2-universal
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/*universal*.apk
           if-no-files-found: error
 
