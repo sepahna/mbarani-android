@@ -47,4 +47,7 @@
     <string name="bridge_ticket_open">Открыто</string>
     <string name="bridge_ticket_closed">Закрыто</string>
     <string name="bridge_ticket_detail">%1$s · %2$s</string>
+    <string name="bridge_local_api">Локальный тестовый API</string>
+    <string name="bridge_local_error">Ошибка запроса</string>
+    <string name="bridge_until">Истекает %1$s</string>
 </resources>

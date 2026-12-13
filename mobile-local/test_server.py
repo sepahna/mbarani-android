@@ -1,0 +1,60 @@
+import unittest
+from fastapi.testclient import TestClient
+import server as s
+
+
+class Contract(unittest.TestCase):
+    def setUp(self):
+        self.now = 0
+        s.clock = lambda: self.now
+        s.sessions.clear()
+        s.attempts.clear()
+        self.c = TestClient(s.app, base_url="http://testserver"+s.prefix+"/")
+
+    def login(self, identity="FIRST"):
+        return self.c.post("auth/login", json=dict(identity=identity,password="fixture-only")).json()
+
+    def get(self, tokens, path="me"):
+        return self.c.get(path, headers={"Authorization":"Bearer "+tokens["access_token"]})
+
+    def test_public(self):
+        for path in ["plans","plan-categories","banners","announcements"]:
+            self.assertTrue(self.c.get(path).json()["items"])
+        self.assertEqual(self.c.get("plans?limit=1").json()["next_cursor"],1)
+        self.assertEqual(self.c.get("plans?limit=0").status_code,422)
+        self.assertNotIn("token",self.c.get("bootstrap").text)
+        self.assertNotEqual(self.c.post("orders").status_code,200)
+
+    def test_private(self):
+        a,b = self.login(),self.login("SECOND")
+        for path in ["me","tickets","subscription"]:
+            self.assertEqual(self.c.get(path).status_code,401)
+            self.assertNotEqual(self.get(a,path).json(),self.get(b,path).json())
+            self.assertEqual(self.get(a,path).headers["cache-control"],"no-store")
+        self.assertEqual(self.get(b,"tickets?user=FIRST").json()["items"][0]["id"],"T3")
+
+    def test_rotation(self):
+        a = self.login()
+        self.now = 91
+        self.assertEqual(self.get(a).status_code,401)
+        body = dict(refresh_token=a["refresh_token"])
+        b = self.c.post("auth/refresh",json=body).json()
+        self.assertEqual(self.get(b).status_code,200)
+        self.assertEqual(self.c.post("auth/refresh",json=body).status_code,401)
+        self.assertEqual(self.get(b).status_code,401)
+
+    def test_expiry(self):
+        a = self.login()
+        self.now = 601
+        self.assertEqual(self.c.post("auth/refresh",json=dict(refresh_token=a["refresh_token"])).status_code,401)
+
+    def test_logout(self):
+        a = self.login()
+        for _ in range(2):
+            self.assertEqual(self.c.post("auth/logout",json=dict(refresh_token=a["refresh_token"])).status_code,204)
+        self.assertEqual(self.get(a).status_code,401)
+
+    def test_throttle(self):
+        for _ in range(10):
+            self.assertEqual(self.c.post("auth/login",json=dict(identity="FIRST",password="wrong")).status_code,401)
+        self.assertEqual(self.login()["code"],"rate_limited")

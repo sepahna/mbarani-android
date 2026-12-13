@@ -47,4 +47,7 @@
     <string name="bridge_ticket_open">未关闭</string>
     <string name="bridge_ticket_closed">已关闭</string>
     <string name="bridge_ticket_detail">%1$s · %2$s</string>
+    <string name="bridge_local_api">本地测试接口</string>
+    <string name="bridge_local_error">请求失败</string>
+    <string name="bridge_until">到期时间 %1$s</string>
 </resources>

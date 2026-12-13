@@ -47,4 +47,7 @@
     <string name="bridge_ticket_open">باز</string>
     <string name="bridge_ticket_closed">بسته</string>
     <string name="bridge_ticket_detail">%1$s · %2$s</string>
+    <string name="bridge_local_api">رابط آزمایشی محلی</string>
+    <string name="bridge_local_error">درخواست ناموفق بود</string>
+    <string name="bridge_until">انقضا %1$s</string>
 </resources>

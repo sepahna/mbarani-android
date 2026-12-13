@@ -86,6 +86,8 @@ sealed interface MainAction {
 internal data class BridgeMainAction(val action: BridgeAction) : MainAction
 
 internal sealed interface BridgeAction {
+    data object ToggleEnvironment : BridgeAction
+    class Login(val identity: MockIdentity, val password: String) : BridgeAction
     data class Load(val scenario: MockScenario) : BridgeAction
     data class SelectCategory(val category: MockPlanCategory?) : BridgeAction
     data class SignIn(val identity: MockIdentity) : BridgeAction

@@ -22,6 +22,8 @@ internal data class MockBridgeState(
     val sessionStatus: MockSessionStatus = MockSessionStatus.SIGNED_OUT,
     val feedback: MockSessionFeedback? = null,
     val profile: MockProfile? = null,
+    val staging: Boolean = false,
+    val busy: Boolean = false,
 )
 
 /** Owns only the process-local Bridge lifetime. No VPN, I/O, or persistent credentials. */

@@ -47,4 +47,7 @@
     <string name="bridge_ticket_open">مفتوحة</string>
     <string name="bridge_ticket_closed">مغلقة</string>
     <string name="bridge_ticket_detail">%1$s · %2$s</string>
+    <string name="bridge_local_api">واجهة الاختبار المحلية</string>
+    <string name="bridge_local_error">فشل الطلب</string>
+    <string name="bridge_until">انتهاء الصلاحية %1$s</string>
 </resources>

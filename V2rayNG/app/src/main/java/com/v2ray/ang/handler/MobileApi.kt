@@ -3,7 +3,7 @@ package com.v2ray.ang.handler
 internal enum class MockPlanCategory { EVERYDAY, EXTENDED }
 
 internal data class MockPlan(val category: MockPlanCategory, val gigabytes: Int, val priceToman: Int)
-internal data class MockAccount(val id: String, val remainingGb: Int)
+internal data class MockAccount(val id: String, val remainingGb: Int, val expiresAt: String? = null)
 internal data class MockServer(val id: String, val operational: Boolean)
 internal data class MockRemoteConfig(val plansEnabled: Boolean, val supportEnabled: Boolean)
 
@@ -23,6 +23,9 @@ internal data class MobileSnapshot(
     val announcementVisible: Boolean,
     val bannerVisible: Boolean,
     val updateAvailable: Boolean,
+    val banners: List<String> = emptyList(),
+    val announcements: List<String> = emptyList(),
+    val categories: List<MockPlanCategory> = plans.map { it.category }.distinct(),
 )
 
 internal interface MobileApi {

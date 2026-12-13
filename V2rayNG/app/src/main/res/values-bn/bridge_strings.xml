@@ -47,4 +47,7 @@
     <string name="bridge_ticket_open">খোলা</string>
     <string name="bridge_ticket_closed">বন্ধ</string>
     <string name="bridge_ticket_detail">%1$s · %2$s</string>
+    <string name="bridge_local_api">স্থানীয় পরীক্ষামূলক API</string>
+    <string name="bridge_local_error">অনুরোধ ব্যর্থ হয়েছে</string>
+    <string name="bridge_until">মেয়াদ শেষ %1$s</string>
 </resources>

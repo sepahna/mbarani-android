@@ -22,6 +22,13 @@ import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.FreeSubscription
 import com.v2ray.ang.handler.MockBridgeRepository
+import com.v2ray.ang.handler.BridgeVault
+import com.v2ray.ang.handler.BridgeResult
+import com.v2ray.ang.handler.MockBridgeState
+import com.v2ray.ang.handler.MockSessionFeedback
+import com.v2ray.ang.handler.MockSessionStatus
+import com.v2ray.ang.handler.StagingMobileApi
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import com.v2ray.ang.handler.MockScenario
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
@@ -94,6 +101,9 @@ class MainViewModel(
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     private val bridgeRepository = MockBridgeRepository(SystemClock::elapsedRealtime, System::currentTimeMillis)
+    private val localApi by lazy {
+        StagingMobileApi("http://127.0.0.1:18331/".toHttpUrl(), BridgeVault(application))
+    }
     private val _bridgeState = MutableStateFlow(bridgeRepository.state())
     internal val bridgeState = _bridgeState.asStateFlow()
     private var bridgeLoadJob: Job? = null
@@ -325,7 +335,31 @@ class MainViewModel(
     }
 
     private fun onBridgeAction(action: BridgeAction) {
+        val state = _bridgeState.value
+        if (state.busy) return
+        if (action == BridgeAction.ToggleEnvironment) {
+            if (!com.v2ray.ang.BuildConfig.DEBUG) return
+            bridgeLoadJob?.cancel()
+            bridgeSessionJob?.cancel()
+            bridgeRepository.logout()
+            if (state.staging) {
+                _bridgeState.value = MockBridgeState(staging = true, busy = true)
+                bridgeLoadJob = viewModelScope.launch {
+                    localApi.logout()
+                    loadBridge(MockScenario.POPULATED)
+                }
+            } else {
+                _bridgeState.value = MockBridgeState(staging = true)
+                requestLocal(BridgeAction.Load(MockScenario.POPULATED))
+            }
+            return
+        }
+        if (state.staging) {
+            requestLocal(action)
+            return
+        }
         when (action) {
+            BridgeAction.ToggleEnvironment, is BridgeAction.Login -> return
             is BridgeAction.Load -> loadBridge(action.scenario)
             is BridgeAction.SelectCategory -> _bridgeState.value = bridgeRepository.selectCategory(action.category)
             is BridgeAction.SignIn -> _bridgeState.value = bridgeRepository.signIn(action.identity)
@@ -338,6 +372,43 @@ class MainViewModel(
                 val remaining = bridgeRepository.millisUntilTransition() ?: break
                 kotlinx.coroutines.delay(remaining)
                 _bridgeState.value = bridgeRepository.state()
+            }
+        }
+    }
+
+    private fun requestLocal(action: BridgeAction) {
+        val previous = _bridgeState.value
+        if (action is BridgeAction.SelectCategory) {
+            _bridgeState.value = previous.copy(category = action.category)
+            return
+        }
+        bridgeSessionJob?.cancel()
+        val loading = action is BridgeAction.Load
+        _bridgeState.value = previous.copy(busy = true, feedback = null, profile = null,
+            result = if (loading) BridgeResult.Loading else previous.result)
+        bridgeLoadJob = viewModelScope.launch {
+            val result = if (loading) localApi.load() else previous.result
+            val operation = when (action) {
+                is BridgeAction.Login -> localApi.login(action.identity, action.password)
+                BridgeAction.RefreshSession -> localApi.refresh()
+                BridgeAction.SignOut -> localApi.logout()
+                else -> if (result is BridgeResult.Ready) localApi.restore() else Result.success(false)
+            }
+            val profile = if (result is BridgeResult.Ready && localApi.active()) localApi.profile() else null
+            val failed = operation.isFailure || profile?.isFailure == true
+            val status = when {
+                localApi.active() -> MockSessionStatus.ACTIVE
+                failed && action !is BridgeAction.Login -> MockSessionStatus.SIGN_IN_REQUIRED
+                else -> MockSessionStatus.SIGNED_OUT
+            }
+            _bridgeState.value = MockBridgeState(staging = true, result = result,
+                category = if (loading) null else previous.category, sessionStatus = status,
+                profile = profile?.getOrNull(), feedback = if (failed) MockSessionFeedback.UNAVAILABLE else null)
+            if (status == MockSessionStatus.ACTIVE && result is BridgeResult.Ready && !failed) {
+                bridgeSessionJob = viewModelScope.launch {
+                    kotlinx.coroutines.delay(localApi.refreshDelay())
+                    onBridgeAction(BridgeAction.RefreshSession)
+                }
             }
         }
     }

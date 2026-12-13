@@ -47,4 +47,7 @@
     <string name="bridge_ticket_open">Đang mở</string>
     <string name="bridge_ticket_closed">Đã đóng</string>
     <string name="bridge_ticket_detail">%1$s · %2$s</string>
+    <string name="bridge_local_api">API thử nghiệm cục bộ</string>
+    <string name="bridge_local_error">Yêu cầu thất bại</string>
+    <string name="bridge_until">Hết hạn %1$s</string>
 </resources>
