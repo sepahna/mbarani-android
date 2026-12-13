@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">Sınaq məlumatları yüklənir…</string>
+    <string name="bridge_retry">Yenidən cəhd et</string>
+    <string name="bridge_offline_no_data">Oflayn. Yeni sınaq məlumatları əlçatan deyil.</string>
+    <string name="bridge_cache_time">Kataloq %1$s vaxtında saxlanıb</string>
+    <string name="bridge_all_categories">Bütün paketlər</string>
+    <string name="bridge_category_everyday">Gündəlik</string>
+    <string name="bridge_category_extended">Böyük həcmli</string>
+    <string name="bridge_choose_account">Daxil olmaq üçün sınaq hesabı seçin.</string>
+    <string name="bridge_sign_in_first">Sınaq hesabı 1 ilə daxil ol</string>
+    <string name="bridge_sign_in_second">Sınaq hesabı 2 ilə daxil ol</string>
+    <string name="bridge_sign_out">Çıxış</string>
+    <string name="bridge_session_expired">Sınaq sessiyası bitdi. Davam etmək üçün yeniləyin.</string>
+    <string name="bridge_session_sign_in_again">Yeni sınaq sessiyası üçün yenidən daxil olun.</string>
+    <string name="bridge_refresh_session">Sessiyanı yenilə</string>
+    <string name="bridge_tickets_sign_in">Sınaq sorğularını görmək üçün daxil olun.</string>
+    <string name="bridge_ticket_connection">Bağlantı</string>
+    <string name="bridge_ticket_settings">Tətbiq ayarları</string>
+    <string name="bridge_ticket_plan">Paket məlumatları</string>
+    <string name="bridge_ticket_open">Açıq</string>
+    <string name="bridge_ticket_closed">Bağlı</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

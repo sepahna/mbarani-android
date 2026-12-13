@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">Loading mock data…</string>
+    <string name="bridge_retry">Retry</string>
+    <string name="bridge_offline_no_data">Offline. Live mock data is unavailable.</string>
+    <string name="bridge_cache_time">Catalog cached at %1$s</string>
+    <string name="bridge_all_categories">All plans</string>
+    <string name="bridge_category_everyday">Everyday</string>
+    <string name="bridge_category_extended">Extended</string>
+    <string name="bridge_choose_account">Choose a demo account below to sign in.</string>
+    <string name="bridge_sign_in_first">Sign in as Demo 1</string>
+    <string name="bridge_sign_in_second">Sign in as Demo 2</string>
+    <string name="bridge_sign_out">Sign out</string>
+    <string name="bridge_session_expired">Demo session expired. Refresh to continue.</string>
+    <string name="bridge_session_sign_in_again">Sign in again to start a new demo session.</string>
+    <string name="bridge_refresh_session">Refresh session</string>
+    <string name="bridge_tickets_sign_in">Sign in to see your demo tickets.</string>
+    <string name="bridge_ticket_connection">Connection</string>
+    <string name="bridge_ticket_settings">App settings</string>
+    <string name="bridge_ticket_plan">Plan details</string>
+    <string name="bridge_ticket_open">Open</string>
+    <string name="bridge_ticket_closed">Closed</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

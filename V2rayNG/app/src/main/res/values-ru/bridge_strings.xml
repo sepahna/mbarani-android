@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">Загрузка тестовых данных…</string>
+    <string name="bridge_retry">Повторить</string>
+    <string name="bridge_offline_no_data">Нет сети. Новые тестовые данные недоступны.</string>
+    <string name="bridge_cache_time">Каталог сохранён в %1$s</string>
+    <string name="bridge_all_categories">Все пакеты</string>
+    <string name="bridge_category_everyday">Повседневные</string>
+    <string name="bridge_category_extended">Большого объёма</string>
+    <string name="bridge_choose_account">Выберите тестовую учётную запись для входа.</string>
+    <string name="bridge_sign_in_first">Войти как Демо 1</string>
+    <string name="bridge_sign_in_second">Войти как Демо 2</string>
+    <string name="bridge_sign_out">Выйти</string>
+    <string name="bridge_session_expired">Срок тестовой сессии истёк. Обновите её.</string>
+    <string name="bridge_session_sign_in_again">Войдите снова, чтобы начать новую тестовую сессию.</string>
+    <string name="bridge_refresh_session">Обновить сессию</string>
+    <string name="bridge_tickets_sign_in">Войдите, чтобы увидеть тестовые обращения.</string>
+    <string name="bridge_ticket_connection">Подключение</string>
+    <string name="bridge_ticket_settings">Настройки приложения</string>
+    <string name="bridge_ticket_plan">Описание пакета</string>
+    <string name="bridge_ticket_open">Открыто</string>
+    <string name="bridge_ticket_closed">Закрыто</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

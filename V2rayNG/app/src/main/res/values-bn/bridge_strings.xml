@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">পরীক্ষামূলক ডেটা লোড হচ্ছে…</string>
+    <string name="bridge_retry">আবার চেষ্টা করুন</string>
+    <string name="bridge_offline_no_data">অফলাইন। নতুন পরীক্ষামূলক ডেটা পাওয়া যাচ্ছে না।</string>
+    <string name="bridge_cache_time">ক্যাটালগ সংরক্ষণের সময়: %1$s</string>
+    <string name="bridge_all_categories">সব প্যাকেজ</string>
+    <string name="bridge_category_everyday">দৈনিক</string>
+    <string name="bridge_category_extended">বড় প্যাকেজ</string>
+    <string name="bridge_choose_account">সাইন ইন করতে একটি পরীক্ষামূলক অ্যাকাউন্ট বেছে নিন।</string>
+    <string name="bridge_sign_in_first">ডেমো ১ দিয়ে সাইন ইন</string>
+    <string name="bridge_sign_in_second">ডেমো ২ দিয়ে সাইন ইন</string>
+    <string name="bridge_sign_out">সাইন আউট</string>
+    <string name="bridge_session_expired">ডেমো সেশনের মেয়াদ শেষ। চালিয়ে যেতে নবায়ন করুন।</string>
+    <string name="bridge_session_sign_in_again">নতুন ডেমো সেশন শুরু করতে আবার সাইন ইন করুন।</string>
+    <string name="bridge_refresh_session">সেশন নবায়ন</string>
+    <string name="bridge_tickets_sign_in">ডেমো টিকিট দেখতে সাইন ইন করুন।</string>
+    <string name="bridge_ticket_connection">সংযোগ</string>
+    <string name="bridge_ticket_settings">অ্যাপ সেটিংস</string>
+    <string name="bridge_ticket_plan">প্যাকেজের বিবরণ</string>
+    <string name="bridge_ticket_open">খোলা</string>
+    <string name="bridge_ticket_closed">বন্ধ</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

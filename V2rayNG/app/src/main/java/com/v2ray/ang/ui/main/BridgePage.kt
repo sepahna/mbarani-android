@@ -6,17 +6,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.BridgeResult
+import com.v2ray.ang.handler.MockBridgeState
+import com.v2ray.ang.handler.MockIdentity
+import com.v2ray.ang.handler.MockPlanCategory
+import com.v2ray.ang.handler.MockProfile
 import com.v2ray.ang.handler.MockScenario
-import com.v2ray.ang.handler.mockBridgeResult
+import com.v2ray.ang.handler.MockSessionFeedback
+import com.v2ray.ang.handler.MockSessionStatus
+import com.v2ray.ang.handler.MockTicketStatus
+import com.v2ray.ang.handler.MockTicketTopic
+import java.util.Date
 
 @Composable
 internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
@@ -35,19 +41,24 @@ internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
 }
 
 @Composable
-internal fun BridgePage(tab: Int, modifier: Modifier = Modifier) {
-    var scenarioName by rememberSaveable { mutableStateOf(MockScenario.POPULATED.name) }
-    val scenario = MockScenario.valueOf(scenarioName)
-    val result = mockBridgeResult(scenario)
+internal fun BridgePage(
+    tab: Int,
+    state: MockBridgeState,
+    onAction: (BridgeAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(stringResource(when (tab) {
-            1 -> R.string.bridge_services
-            2 -> R.string.bridge_account
-            else -> R.string.bridge_support
-        }), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            stringResource(when (tab) {
+                1 -> R.string.bridge_services
+                2 -> R.string.bridge_account
+                else -> R.string.bridge_support
+            }),
+            style = MaterialTheme.typography.headlineSmall,
+        )
         Text(stringResource(R.string.bridge_mock_notice), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.bridge_scenario), style = MaterialTheme.typography.titleMedium)
         val scenarios = listOf(
@@ -59,27 +70,49 @@ internal fun BridgePage(tab: Int, modifier: Modifier = Modifier) {
         scenarios.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { (mode, label) ->
-                    FilterChip(selected = scenario == mode, onClick = { scenarioName = mode.name }, label = { Text(stringResource(label)) })
+                    FilterChip(
+                        selected = state.scenario == mode,
+                        onClick = { onAction(BridgeAction.Load(mode)) },
+                        label = { Text(stringResource(label)) },
+                    )
                 }
             }
         }
-        val snapshot = when (result) {
-            is BridgeResult.Ready -> result.snapshot
-            is BridgeResult.Offline -> {
-                Text(stringResource(R.string.bridge_offline_notice))
-                result.snapshot
+        val cache = when (val result = state.result) {
+            BridgeResult.Loading -> {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.bridge_loading))
+                null
             }
+            is BridgeResult.Ready -> result.cache
             BridgeResult.Empty -> {
                 Text(stringResource(R.string.bridge_empty_notice))
-                return@Column
+                null
             }
             BridgeResult.Error -> {
                 Text(stringResource(R.string.bridge_error_notice))
-                return@Column
+                null
+            }
+            is BridgeResult.Offline -> {
+                if (tab == 1 && result.cache != null) {
+                    Text(stringResource(R.string.bridge_offline_notice))
+                    val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+                        .format(Date(result.cache.loadedAtMillis))
+                    Text(stringResource(R.string.bridge_cache_time, time))
+                } else {
+                    Text(stringResource(R.string.bridge_offline_no_data))
+                }
+                result.cache
             }
         }
+        if (state.result !is BridgeResult.Loading && state.result !is BridgeResult.Ready) {
+            OutlinedButton(onClick = { onAction(BridgeAction.Load(state.scenario)) }) {
+                Text(stringResource(R.string.bridge_retry))
+            }
+        }
+        val snapshot = cache?.snapshot
         when (tab) {
-            1 -> {
+            1 -> if (snapshot != null) {
                 if (snapshot.bannerVisible) {
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.bridge_demo_banner), Modifier.padding(20.dp), style = MaterialTheme.typography.titleLarge)
@@ -90,33 +123,117 @@ internal fun BridgePage(tab: Int, modifier: Modifier = Modifier) {
                 }
                 if (snapshot.config.plansEnabled) {
                     Text(stringResource(R.string.bridge_plans), style = MaterialTheme.typography.titleMedium)
-                    snapshot.plans.forEach { plan ->
-                        OutlinedCard(Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.bridge_plan, plan.gigabytes, plan.priceToman), Modifier.padding(16.dp))
+                    val categories = snapshot.plans.map { it.category }.distinct()
+                    val filters = listOf(null to R.string.bridge_all_categories) + categories.map { category ->
+                        category to when (category) {
+                            MockPlanCategory.EVERYDAY -> R.string.bridge_category_everyday
+                            MockPlanCategory.EXTENDED -> R.string.bridge_category_extended
+                        }
+                    }
+                    filters.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { (category, label) ->
+                                FilterChip(
+                                    selected = state.category == category,
+                                    onClick = { onAction(BridgeAction.SelectCategory(category)) },
+                                    label = { Text(stringResource(label)) },
+                                )
+                            }
+                        }
+                    }
+                    snapshot.plans.filter { state.category == null || state.category == it.category }.forEach { plan ->
+                        key(plan.category, plan.gigabytes) {
+                            OutlinedCard(Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.bridge_plan, plan.gigabytes, plan.priceToman), Modifier.padding(16.dp))
+                            }
                         }
                     }
                 }
                 Text(stringResource(R.string.bridge_servers), style = MaterialTheme.typography.titleMedium)
                 snapshot.servers.forEach { server ->
-                    Text(stringResource(R.string.bridge_server, server.id, stringResource(
-                        if (server.operational) R.string.bridge_online else R.string.bridge_offline
-                    )))
-                }
-            }
-            2 -> {
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.bridge_demo_account, snapshot.account.id))
-                        Text(stringResource(R.string.bridge_remaining, snapshot.account.remainingGb))
+                    key(server.id) {
+                        Text(stringResource(R.string.bridge_server, server.id, stringResource(
+                            if (server.operational) R.string.bridge_online else R.string.bridge_offline
+                        )))
                     }
                 }
-                Text(stringResource(R.string.bridge_signin_disabled))
             }
-            else -> {
-                if (snapshot.config.supportEnabled) {
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.bridge_demo_support), Modifier.padding(16.dp))
-                    }
+            2 -> BridgeAccount(state, onAction)
+            else -> if (state.result is BridgeResult.Ready && snapshot?.config?.supportEnabled == true) {
+                BridgeTickets(state.profile)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BridgeAccount(state: MockBridgeState, onAction: (BridgeAction) -> Unit) {
+    val online = state.result is BridgeResult.Ready
+    val profile = state.profile
+    if (profile != null) {
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.bridge_demo_account, profile.account.id))
+                Text(stringResource(R.string.bridge_remaining, profile.account.remainingGb))
+            }
+        }
+    }
+    when (state.sessionStatus) {
+        MockSessionStatus.SIGNED_OUT -> Text(stringResource(R.string.bridge_choose_account))
+        MockSessionStatus.ACTIVE -> Unit
+        MockSessionStatus.EXPIRED -> Text(stringResource(R.string.bridge_session_expired))
+        MockSessionStatus.SIGN_IN_REQUIRED -> Text(stringResource(R.string.bridge_session_sign_in_again))
+    }
+    if (state.sessionStatus == MockSessionStatus.ACTIVE || state.sessionStatus == MockSessionStatus.EXPIRED) {
+        OutlinedButton(enabled = online, onClick = { onAction(BridgeAction.RefreshSession) }) {
+            Text(stringResource(R.string.bridge_refresh_session))
+        }
+    }
+    if (state.sessionStatus != MockSessionStatus.SIGNED_OUT) {
+        OutlinedButton(onClick = { onAction(BridgeAction.SignOut) }) {
+            Text(stringResource(R.string.bridge_sign_out))
+        }
+    }
+    MockIdentity.entries.forEach { identity ->
+        val label = when (identity) {
+            MockIdentity.FIRST -> R.string.bridge_sign_in_first
+            MockIdentity.SECOND -> R.string.bridge_sign_in_second
+        }
+        OutlinedButton(enabled = online, onClick = { onAction(BridgeAction.SignIn(identity)) }) {
+            Text(stringResource(label))
+        }
+    }
+    when (state.feedback) {
+        MockSessionFeedback.UNAVAILABLE -> Text(stringResource(R.string.bridge_offline_no_data))
+        MockSessionFeedback.REFRESH_REJECTED -> Text(stringResource(R.string.bridge_session_sign_in_again))
+        null -> Unit
+    }
+}
+
+@Composable
+private fun BridgeTickets(profile: MockProfile?) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.bridge_demo_support), Modifier.padding(16.dp))
+    }
+    if (profile == null) {
+        Text(stringResource(R.string.bridge_tickets_sign_in))
+        return
+    }
+    profile.tickets.forEach { ticket ->
+        key(ticket.id) {
+            val topic = when (ticket.topic) {
+                MockTicketTopic.CONNECTION -> R.string.bridge_ticket_connection
+                MockTicketTopic.APP_SETTINGS -> R.string.bridge_ticket_settings
+                MockTicketTopic.PLAN_DETAILS -> R.string.bridge_ticket_plan
+            }
+            val status = when (ticket.status) {
+                MockTicketStatus.OPEN -> R.string.bridge_ticket_open
+                MockTicketStatus.CLOSED -> R.string.bridge_ticket_closed
+            }
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(topic), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.bridge_ticket_detail, ticket.id, stringResource(status)))
                 }
             }
         }

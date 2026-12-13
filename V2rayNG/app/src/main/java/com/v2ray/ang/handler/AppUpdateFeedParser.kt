@@ -8,9 +8,12 @@ object AppUpdateFeedParser {
         val trimmed = body.trim()
         if (trimmed.isEmpty() || looksLikeHtml(trimmed)) return null
 
-        JsonUtil.fromJsonSafe(trimmed, AppUpdateFeed::class.java)
-            ?.takeIf { it.version.isNotBlank() && it.apk.isNotBlank() }
-            ?.let { return it }
+        val jsonBody = trimmed.removePrefix("\uFEFF").trimStart()
+        if (jsonBody.startsWith('{')) {
+            JsonUtil.fromJsonSafe(jsonBody, AppUpdateFeed::class.java)
+                ?.takeIf { it.version.isNotBlank() && it.apk.isNotBlank() }
+                ?.let { return it }
+        }
 
         // Plain-text fallback:
         // version
