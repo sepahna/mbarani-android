@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">داده نمونه موجود نیست.</string>
     <string name="bridge_error_notice">خطای شبیه‌سازی‌شده؛ برای تلاش مجدد داده نمونه را انتخاب کنید.</string>
     <string name="bridge_demo_banner">بارانی آلفا — بنر آزمایشی</string>
+    <string name="bridge_loading">در حال بارگیری دادهٔ آزمایشی…</string>
+    <string name="bridge_retry">تلاش مجدد</string>
+    <string name="bridge_offline_no_data">آفلاین است. دادهٔ آزمایشی تازه در دسترس نیست.</string>
+    <string name="bridge_cache_time">زمان ذخیرهٔ کاتالوگ: %1$s</string>
+    <string name="bridge_all_categories">همهٔ بسته‌ها</string>
+    <string name="bridge_category_everyday">روزمره</string>
+    <string name="bridge_category_extended">پرحجم</string>
+    <string name="bridge_choose_account">برای ورود یکی از حساب‌های آزمایشی زیر را انتخاب کنید.</string>
+    <string name="bridge_sign_in_first">ورود با حساب آزمایشی ۱</string>
+    <string name="bridge_sign_in_second">ورود با حساب آزمایشی ۲</string>
+    <string name="bridge_sign_out">خروج از حساب</string>
+    <string name="bridge_session_expired">نشست آزمایشی منقضی شد. برای ادامه آن را تمدید کنید.</string>
+    <string name="bridge_session_sign_in_again">برای شروع نشست آزمایشی جدید دوباره وارد شوید.</string>
+    <string name="bridge_refresh_session">تمدید نشست</string>
+    <string name="bridge_tickets_sign_in">برای دیدن تیکت‌های آزمایشی خود وارد شوید.</string>
+    <string name="bridge_ticket_connection">اتصال</string>
+    <string name="bridge_ticket_settings">تنظیمات برنامه</string>
+    <string name="bridge_ticket_plan">جزئیات بسته</string>
+    <string name="bridge_ticket_open">باز</string>
+    <string name="bridge_ticket_closed">بسته</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

@@ -10,12 +10,17 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ir.mbarani.client.alpha"
+        applicationId = "ir.mbarani.client.alpha3"
         minSdk = 24
         targetSdk = 37
-        versionCode = 793
-        versionName = "2.4.0-alpha2"
-        resValue("string", "alpha_app_label", "Barani Alpha")
+        val alphaVersionCode = providers.gradleProperty("baraniAlphaVersionCode")
+            .orNull
+            ?.toIntOrNull()
+            ?: 794
+        require(alphaVersionCode >= 794) { "Alpha version code must preserve Alpha 3 upgrade order" }
+        versionCode = alphaVersionCode
+        versionName = "2.4.0-alpha3"
+        resValue("string", "alpha_app_label", "Barani Alpha 3")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

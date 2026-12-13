@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">جارٍ تحميل البيانات التجريبية…</string>
+    <string name="bridge_retry">إعادة المحاولة</string>
+    <string name="bridge_offline_no_data">غير متصل. البيانات التجريبية الجديدة غير متاحة.</string>
+    <string name="bridge_cache_time">وقت حفظ الكتالوج: %1$s</string>
+    <string name="bridge_all_categories">كل الباقات</string>
+    <string name="bridge_category_everyday">يومية</string>
+    <string name="bridge_category_extended">سعة كبيرة</string>
+    <string name="bridge_choose_account">اختر حسابًا تجريبيًا لتسجيل الدخول.</string>
+    <string name="bridge_sign_in_first">الدخول بالحساب التجريبي 1</string>
+    <string name="bridge_sign_in_second">الدخول بالحساب التجريبي 2</string>
+    <string name="bridge_sign_out">تسجيل الخروج</string>
+    <string name="bridge_session_expired">انتهت الجلسة التجريبية. حدّثها للمتابعة.</string>
+    <string name="bridge_session_sign_in_again">سجّل الدخول مرة أخرى لبدء جلسة جديدة.</string>
+    <string name="bridge_refresh_session">تحديث الجلسة</string>
+    <string name="bridge_tickets_sign_in">سجّل الدخول لرؤية تذاكرك التجريبية.</string>
+    <string name="bridge_ticket_connection">الاتصال</string>
+    <string name="bridge_ticket_settings">إعدادات التطبيق</string>
+    <string name="bridge_ticket_plan">تفاصيل الباقة</string>
+    <string name="bridge_ticket_open">مفتوحة</string>
+    <string name="bridge_ticket_closed">مغلقة</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

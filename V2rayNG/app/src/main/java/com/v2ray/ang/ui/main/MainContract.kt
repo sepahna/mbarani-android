@@ -4,6 +4,9 @@ import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.ServerSortMode
+import com.v2ray.ang.handler.MockIdentity
+import com.v2ray.ang.handler.MockPlanCategory
+import com.v2ray.ang.handler.MockScenario
 
 /** Locale-neutral state formatted only when it reaches the main UI. */
 sealed interface MainStatus {
@@ -78,4 +81,14 @@ sealed interface MainAction {
     data class ImportBatchConfig(val configText: String) : MainAction
 
     data object LocateHandled : MainAction
+}
+
+internal data class BridgeMainAction(val action: BridgeAction) : MainAction
+
+internal sealed interface BridgeAction {
+    data class Load(val scenario: MockScenario) : BridgeAction
+    data class SelectCategory(val category: MockPlanCategory?) : BridgeAction
+    data class SignIn(val identity: MockIdentity) : BridgeAction
+    data object RefreshSession : BridgeAction
+    data object SignOut : BridgeAction
 }

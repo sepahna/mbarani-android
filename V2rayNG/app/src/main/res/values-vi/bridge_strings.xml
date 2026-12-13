@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">Đang tải dữ liệu mô phỏng…</string>
+    <string name="bridge_retry">Thử lại</string>
+    <string name="bridge_offline_no_data">Ngoại tuyến. Không có dữ liệu mô phỏng mới.</string>
+    <string name="bridge_cache_time">Đã lưu danh mục lúc %1$s</string>
+    <string name="bridge_all_categories">Tất cả gói</string>
+    <string name="bridge_category_everyday">Hằng ngày</string>
+    <string name="bridge_category_extended">Dung lượng lớn</string>
+    <string name="bridge_choose_account">Chọn tài khoản thử nghiệm để đăng nhập.</string>
+    <string name="bridge_sign_in_first">Đăng nhập bằng Demo 1</string>
+    <string name="bridge_sign_in_second">Đăng nhập bằng Demo 2</string>
+    <string name="bridge_sign_out">Đăng xuất</string>
+    <string name="bridge_session_expired">Phiên thử nghiệm đã hết hạn. Hãy làm mới để tiếp tục.</string>
+    <string name="bridge_session_sign_in_again">Đăng nhập lại để bắt đầu phiên thử nghiệm mới.</string>
+    <string name="bridge_refresh_session">Làm mới phiên</string>
+    <string name="bridge_tickets_sign_in">Đăng nhập để xem yêu cầu hỗ trợ thử nghiệm.</string>
+    <string name="bridge_ticket_connection">Kết nối</string>
+    <string name="bridge_ticket_settings">Cài đặt ứng dụng</string>
+    <string name="bridge_ticket_plan">Chi tiết gói</string>
+    <string name="bridge_ticket_open">Đang mở</string>
+    <string name="bridge_ticket_closed">Đã đóng</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

@@ -26,4 +26,25 @@
     <string name="bridge_empty_notice">No sample data.</string>
     <string name="bridge_error_notice">Simulated error — select Sample data to retry.</string>
     <string name="bridge_demo_banner">Barani Alpha — demo banner</string>
+    <string name="bridge_loading">正在載入模擬資料…</string>
+    <string name="bridge_retry">重試</string>
+    <string name="bridge_offline_no_data">已離線，無法取得新的模擬資料。</string>
+    <string name="bridge_cache_time">方案目錄快取於 %1$s</string>
+    <string name="bridge_all_categories">所有方案</string>
+    <string name="bridge_category_everyday">日常</string>
+    <string name="bridge_category_extended">大流量</string>
+    <string name="bridge_choose_account">請選擇一個示範帳戶登入。</string>
+    <string name="bridge_sign_in_first">以示範帳戶 1 登入</string>
+    <string name="bridge_sign_in_second">以示範帳戶 2 登入</string>
+    <string name="bridge_sign_out">登出</string>
+    <string name="bridge_session_expired">示範工作階段已過期，請重新整理後繼續。</string>
+    <string name="bridge_session_sign_in_again">請重新登入以開始新的示範工作階段。</string>
+    <string name="bridge_refresh_session">重新整理工作階段</string>
+    <string name="bridge_tickets_sign_in">登入後可查看示範支援單。</string>
+    <string name="bridge_ticket_connection">連線</string>
+    <string name="bridge_ticket_settings">應用程式設定</string>
+    <string name="bridge_ticket_plan">方案詳細資料</string>
+    <string name="bridge_ticket_open">未關閉</string>
+    <string name="bridge_ticket_closed">已關閉</string>
+    <string name="bridge_ticket_detail">%1$s · %2$s</string>
 </resources>

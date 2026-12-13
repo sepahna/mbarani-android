@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -20,6 +21,8 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.FreeSubscription
+import com.v2ray.ang.handler.MockBridgeRepository
+import com.v2ray.ang.handler.MockScenario
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
 import com.v2ray.ang.util.LogUtil
@@ -90,6 +93,12 @@ class MainViewModel(
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
+    private val bridgeRepository = MockBridgeRepository(SystemClock::elapsedRealtime, System::currentTimeMillis)
+    private val _bridgeState = MutableStateFlow(bridgeRepository.state())
+    internal val bridgeState = _bridgeState.asStateFlow()
+    private var bridgeLoadJob: Job? = null
+    private var bridgeSessionJob: Job? = null
+
     private val _homeLine = MutableStateFlow(HomeLineState())
     val homeLine: StateFlow<HomeLineState> = _homeLine.asStateFlow()
     private var lineLookupJob: Job? = null
@@ -123,6 +132,7 @@ class MainViewModel(
     init {
         collectServiceEvents()
         setupGroupTab()
+        loadBridge(MockScenario.POPULATED)
     }
 
     private fun collectServiceEvents() {
@@ -305,8 +315,36 @@ class MainViewModel(
         mutableServerGroupState(uiState.value.selectedGroupId).value.servers
 
     // ---------- Action handler ----------
+    private fun loadBridge(scenario: MockScenario) {
+        bridgeLoadJob?.cancel()
+        _bridgeState.value = bridgeRepository.startLoad(scenario)
+        bridgeLoadJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(180)
+            _bridgeState.value = bridgeRepository.finishLoad()
+        }
+    }
+
+    private fun onBridgeAction(action: BridgeAction) {
+        when (action) {
+            is BridgeAction.Load -> loadBridge(action.scenario)
+            is BridgeAction.SelectCategory -> _bridgeState.value = bridgeRepository.selectCategory(action.category)
+            is BridgeAction.SignIn -> _bridgeState.value = bridgeRepository.signIn(action.identity)
+            BridgeAction.RefreshSession -> _bridgeState.value = bridgeRepository.refresh()
+            BridgeAction.SignOut -> _bridgeState.value = bridgeRepository.logout()
+        }
+        bridgeSessionJob?.cancel()
+        bridgeSessionJob = viewModelScope.launch {
+            while (true) {
+                val remaining = bridgeRepository.millisUntilTransition() ?: break
+                kotlinx.coroutines.delay(remaining)
+                _bridgeState.value = bridgeRepository.state()
+            }
+        }
+    }
+
     fun onAction(action: MainAction) {
         when (action) {
+            is BridgeMainAction -> onBridgeAction(action.action)
             MainAction.Initialize -> initialize()
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)

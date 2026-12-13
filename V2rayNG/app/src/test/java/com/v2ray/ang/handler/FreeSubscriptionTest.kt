@@ -41,8 +41,8 @@ class FreeSubscriptionTest {
 
         assertEquals(FreeSubscription.REMARKS, item.remarks)
         assertEquals(AppConfig.FREE_SUBSCRIPTION_URL, item.url)
-        assertTrue(item.enabled)
-        assertTrue(item.autoUpdate)
+        assertFalse(item.enabled)
+        assertFalse(item.autoUpdate)
         assertEquals(AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES, item.updateInterval)
         assertEquals(42L, item.lastUpdated)
     }

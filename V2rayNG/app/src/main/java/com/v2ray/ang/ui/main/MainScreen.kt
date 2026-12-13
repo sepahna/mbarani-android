@@ -277,7 +277,13 @@ fun MainScreen(
             val layoutDirection = LocalLayoutDirection.current
 
             if (serviceTab != 0) {
-                BridgePage(serviceTab, Modifier.fillMaxSize().padding(innerPadding))
+                val bridgeState by mainViewModel.bridgeState.collectAsStateWithLifecycle()
+                BridgePage(
+                    tab = serviceTab,
+                    state = bridgeState,
+                    onAction = { onAction(BridgeMainAction(it)) },
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                )
             } else if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier
