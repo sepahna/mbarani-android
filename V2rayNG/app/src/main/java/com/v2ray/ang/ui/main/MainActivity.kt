@@ -125,6 +125,11 @@ class MainActivity : HelperBaseComponentActivity() {
             pendingUpdateApk?.let { apk -> ApkUpdateInstaller.install(this, apk) }
         }
 
+    override fun onStop() {
+        mainViewModel.onAction(AccountAction.Background)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         val savedSubId = SettingsChangeManager.consumeSubscriptionImport()

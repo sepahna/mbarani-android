@@ -1,0 +1,34 @@
+<resources>
+    <string name="account_expired">Sign-in failed or expired. Sign in again.</string>
+    <string name="account_denied">Invalid owner permit or account mismatch.</string>
+    <string name="account_limit">Too many attempts. Try later.</string>
+    <string name="account_error">Cannot securely load the account. Try again.</string>
+    <string name="account_policy">Owner test only. Local sign-out on leaving the app or after at most 10 minutes.</string>
+    <string name="account_exit">Sign out locally</string>
+    <string name="account_plans">Subscriptions</string>
+    <string name="account_no_plans">No issued subscriptions found.</string>
+    <string name="account_history">Order history</string>
+    <string name="account_none">No orders found.</string>
+    <string name="account_tickets">Support tickets</string>
+    <string name="account_unread">Unread tickets: %1$d</string>
+    <string name="account_tickets_hold">Full ticket history is unavailable in this build.</string>
+    <string name="account_register">Register</string>
+    <string name="account_login">Sign in</string>
+    <string name="account_locked">Registration is disabled. No information will be sent.</string>
+    <string name="account_name">Name</string>
+    <string name="account_mobile">Mobile number</string>
+    <string name="account_password">Password</string>
+    <string name="account_repeat">Repeat password</string>
+    <string name="account_ready">Owner permit verified</string>
+    <string name="account_permit">Select owner permit</string>
+    <string name="account_approved">Approved</string>
+    <string name="account_pending">Pending</string>
+    <string name="account_rejected">Rejected</string>
+    <string name="account_disabled">Disabled</string>
+    <string name="account_enabled">Enabled</string>
+    <string name="account_not_live">Live usage unavailable. Dates may be estimates.</string>
+    <string name="account_used">Used: %1$s GiB</string>
+    <string name="account_left">Remaining: %1$s GiB</string>
+    <string name="account_expiry">Expiry: %1$s</string>
+    <string name="account_usage">Check usage and expiry</string>
+</resources>

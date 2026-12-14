@@ -413,6 +413,8 @@ class MainViewModel(
     }
 
     private val currentCatalog = MutableStateFlow(CatalogState())
+    private val ownerAccount by lazy { AccountController(getApplication<Application>(), viewModelScope) }
+    internal val account get() = ownerAccount.state
     internal val catalog = currentCatalog.asStateFlow()
     private var catalogTime = 0L
 
@@ -436,6 +438,7 @@ class MainViewModel(
     fun onAction(action: MainAction) {
         when (action) {
             is ReadCatalog -> readCatalog(action.force)
+            is AccountAction -> ownerAccount.act(action)
             is BridgeMainAction -> onBridgeAction(action.action)
             MainAction.Initialize -> initialize()
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
@@ -1297,6 +1300,7 @@ class MainViewModel(
     }
 
     override fun onCleared() {
+        ownerAccount.clear()
         setupGroupJob?.cancel()
         preloadJob?.cancel()
         selectedGroupLoadJob?.cancel()

@@ -16,11 +16,14 @@ android {
         val alphaVersionCode = providers.gradleProperty("baraniAlphaVersionCode")
             .orNull
             ?.toIntOrNull()
-            ?: 794
+            ?: 798
         require(alphaVersionCode >= 794) { "Alpha version code must preserve Alpha 3 upgrade order" }
         versionCode = alphaVersionCode
-        versionName = "2.4.0-alpha4"
-        resValue("string", "alpha_app_label", "Barani Alpha 4")
+        versionName = "2.4.0-alpha5"
+        resValue("string", "alpha_app_label", "Barani Alpha 5")
+        val ownerKey = providers.gradleProperty("baraniOwnerPublicKey").orNull.orEmpty()
+        require(ownerKey.matches(Regex("[A-Za-z0-9+/=]{0,344}")))
+        buildConfigField("String", "OWNER_KEY", "\"$ownerKey\"")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

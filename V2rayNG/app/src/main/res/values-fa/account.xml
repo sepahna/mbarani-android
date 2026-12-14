@@ -1,0 +1,34 @@
+<resources>
+    <string name="account_expired">ورود ناموفق بود یا نشست منقضی شد. دوباره وارد شوید.</string>
+    <string name="account_denied">مجوز مالک معتبر نیست یا حساب مطابقت ندارد.</string>
+    <string name="account_limit">تعداد تلاش زیاد است. بعداً امتحان کنید.</string>
+    <string name="account_error">دریافت امن اطلاعات حساب ممکن نشد.</string>
+    <string name="account_policy">فقط حساب آزمایشی مالک. با خروج از برنامه یا حداکثر پس از ۱۰ دقیقه، نشست محلی بسته می‌شود.</string>
+    <string name="account_exit">خروج از این دستگاه</string>
+    <string name="account_plans">اشتراک‌ها</string>
+    <string name="account_no_plans">اشتراک صادرشده‌ای یافت نشد.</string>
+    <string name="account_history">تاریخچه سفارش‌ها</string>
+    <string name="account_none">سفارشی وجود ندارد.</string>
+    <string name="account_tickets">تیکت‌های پشتیبانی</string>
+    <string name="account_unread">تیکت‌های خوانده‌نشده: %1$d</string>
+    <string name="account_tickets_hold">تاریخچهٔ کامل تیکت‌ها در این نسخه در دسترس نیست.</string>
+    <string name="account_register">ثبت‌نام</string>
+    <string name="account_login">ورود</string>
+    <string name="account_locked">ثبت‌نام غیرفعال است و اطلاعاتی ارسال نمی‌شود.</string>
+    <string name="account_name">نام</string>
+    <string name="account_mobile">شماره موبایل</string>
+    <string name="account_password">رمز عبور</string>
+    <string name="account_repeat">تکرار رمز</string>
+    <string name="account_ready">مجوز مالک تأیید شد</string>
+    <string name="account_permit">انتخاب فایل مجوز مالک</string>
+    <string name="account_approved">تأیید شده</string>
+    <string name="account_pending">در انتظار</string>
+    <string name="account_rejected">رد شده</string>
+    <string name="account_disabled">غیرفعال</string>
+    <string name="account_enabled">فعال</string>
+    <string name="account_not_live">مصرف زنده در دسترس نیست. تاریخ ممکن است تخمینی باشد.</string>
+    <string name="account_used">مصرف‌شده: %1$s گیگابایت</string>
+    <string name="account_left">باقی‌مانده: %1$s گیگابایت</string>
+    <string name="account_expiry">تاریخ انقضا: %1$s</string>
+    <string name="account_usage">بررسی مصرف و انقضا</string>
+</resources>

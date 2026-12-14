@@ -276,7 +276,10 @@ fun MainScreen(
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
 
-            if (serviceTab != 0) {
+            if (serviceTab == 2) {
+                val account by mainViewModel.account.collectAsStateWithLifecycle()
+                AccountPage(account, onAction, Modifier.fillMaxSize().padding(innerPadding))
+            } else if (serviceTab != 0) {
                 val catalog by mainViewModel.catalog.collectAsStateWithLifecycle()
                 SitePage(
                     tab = serviceTab,
