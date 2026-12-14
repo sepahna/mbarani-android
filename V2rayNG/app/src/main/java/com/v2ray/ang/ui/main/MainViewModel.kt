@@ -142,7 +142,6 @@ class MainViewModel(
     init {
         collectServiceEvents()
         setupGroupTab()
-        loadBridge(MockScenario.POPULATED)
     }
 
     private fun collectServiceEvents() {
@@ -413,8 +412,30 @@ class MainViewModel(
         }
     }
 
+    private val currentCatalog = MutableStateFlow(CatalogState())
+    internal val catalog = currentCatalog.asStateFlow()
+    private var catalogTime = 0L
+
+    private fun readCatalog(force: Boolean) {
+        val old = currentCatalog.value
+        if (old.loading || (!force && old.data != null && SystemClock.elapsedRealtime() - catalogTime < 60_000)) return
+        currentCatalog.value = CatalogState(loading = true)
+        viewModelScope.launch {
+            try {
+                val result = withContext(ioDispatcher) { com.v2ray.ang.handler.SitePublicApi.fetch() }
+                catalogTime = SystemClock.elapsedRealtime()
+                currentCatalog.value = CatalogState(data = result)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                currentCatalog.value = CatalogState(failed = true)
+            }
+        }
+    }
+
     fun onAction(action: MainAction) {
         when (action) {
+            is ReadCatalog -> readCatalog(action.force)
             is BridgeMainAction -> onBridgeAction(action.action)
             MainAction.Initialize -> initialize()
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)

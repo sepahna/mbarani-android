@@ -19,8 +19,8 @@ android {
             ?: 794
         require(alphaVersionCode >= 794) { "Alpha version code must preserve Alpha 3 upgrade order" }
         versionCode = alphaVersionCode
-        versionName = "2.4.0-alpha3"
-        resValue("string", "alpha_app_label", "Barani Alpha 3")
+        versionName = "2.4.0-alpha4"
+        resValue("string", "alpha_app_label", "Barani Alpha 4")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

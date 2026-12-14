@@ -277,11 +277,11 @@ fun MainScreen(
             val layoutDirection = LocalLayoutDirection.current
 
             if (serviceTab != 0) {
-                val bridgeState by mainViewModel.bridgeState.collectAsStateWithLifecycle()
-                BridgePage(
+                val catalog by mainViewModel.catalog.collectAsStateWithLifecycle()
+                SitePage(
                     tab = serviceTab,
-                    state = bridgeState,
-                    onAction = { onAction(BridgeMainAction(it)) },
+                    state = catalog,
+                    onAction = onAction,
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
             } else if (groups.isNotEmpty()) {

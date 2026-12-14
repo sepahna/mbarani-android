@@ -1,0 +1,14 @@
+<resources>
+    <string name="site_account_pending">دسترسی به حساب کاربری در این نسخه غیرفعال است.</string>
+    <string name="site_failed">دریافت اطلاعات سایت ممکن نشد. دوباره تلاش کنید.</string>
+    <string name="site_partial">بخشی از محتوای عمومی دریافت نشد.</string>
+    <string name="site_refresh">به‌روزرسانی</string>
+    <string name="site_all">همه</string>
+    <string name="site_read_only">قیمت‌های سایت نمایش داده می‌شوند. خرید غیرفعال است.</string>
+    <string name="site_empty">در این دسته محصولی موجود نیست.</string>
+    <string name="site_gb">%1$s گیگابایت</string>
+    <string name="site_days">%1$d روز</string>
+    <string name="site_users">تعداد کاربر: %1$d</string>
+    <string name="site_price">%1$s تومان</string>
+    <string name="site_unavailable">ناموجود</string>
+</resources>

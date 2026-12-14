@@ -1,0 +1,14 @@
+<resources>
+    <string name="site_account_pending">Account access is disabled in this build.</string>
+    <string name="site_failed">Cannot load the website. Try again.</string>
+    <string name="site_partial">Some public content could not be loaded.</string>
+    <string name="site_refresh">Refresh</string>
+    <string name="site_all">All</string>
+    <string name="site_read_only">Prices from the website. Purchases are disabled.</string>
+    <string name="site_empty">No products in this category.</string>
+    <string name="site_gb">%1$s GB</string>
+    <string name="site_days">%1$d days</string>
+    <string name="site_users">Users: %1$d</string>
+    <string name="site_price">%1$s toman</string>
+    <string name="site_unavailable">Out of stock</string>
+</resources>
