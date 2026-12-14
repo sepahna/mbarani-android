@@ -1,123 +1,102 @@
 package com.v2ray.ang.ui.main
 
 import android.app.Application
-import android.net.Uri
-import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal sealed interface AccountAction : MainAction {
-    class Enroll(val uri: Uri) : AccountAction
-    class Login(val mobile: String, val secret: CharArray) : AccountAction
+    class Submit(val op: String, val mobile: String, val secret: CharArray, val code: String, val name: String) : AccountAction
     class Usage(val id: Long) : AccountAction
+    class Messages(val id: Long) : AccountAction
     data object Refresh : AccountAction
     data object Logout : AccountAction
+    data object Restore : AccountAction
     data object Background : AccountAction
 }
 
-internal class AccountUi(
-    val enrolled: Boolean = false, val busy: Boolean = false, val page: PersonalPage? = null,
-    val meters: Map<Long, Meter> = emptyMap(), val error: Int? = null, val generation: Int = 0,
+internal data class AccountUi(
+    val busy: Boolean = false, val page: PersonalPage? = null,
+    val meters: Map<Long,Meter> = emptyMap(), val error: Int? = null, val generation: Int = 0,
+    val features: Features = Features(), val info: Int? = null,
+    val thread: Pair<Long,List<ThreadEntry>>? = null, val retry: Boolean = false,
 )
 
-internal class AccountController(private val app: Application, private val scope: CoroutineScope) {
+internal class AccountController(app: Application, private val scope: CoroutineScope) {
     private val current = MutableStateFlow(AccountUi())
     val state = current.asStateFlow()
-    private var permit: OwnerPermit? = null
-    private var session: SiteLogin? = null
-    private var job: Job? = null
-    private var timer: Job? = null
+    private val api = SiteLogin(BridgeVault(app,true))
+    private val serial = Mutex()
     private var generation = 0
 
-    fun clear(error: Int? = null) {
-        generation++
-        timer?.cancel()
-        job?.cancel()
-        session?.close()
-        session = null
-        permit = null
-        current.value = AccountUi(error = error, generation = generation)
+    fun clear() {
+        current.value = AccountUi(generation = ++generation)
     }
 
     fun act(action: AccountAction) {
-        if (action == AccountAction.Logout || action == AccountAction.Background) {
-            clear()
-            return
-        }
+        if (action == AccountAction.Background) return clear()
         val old = current.value
-        if (old.busy) {
-            if (action is AccountAction.Login) action.secret.fill('\u0000')
+        if (old.busy && action != AccountAction.Logout) {
+            if (action is AccountAction.Submit) action.secret.fill('\u0000')
             return
         }
+        if (action == AccountAction.Restore && old.page != null) return
+        if (action == AccountAction.Logout) clear()
         val revision = generation
-        current.value = AccountUi(old.enrolled, true, old.page, old.meters, generation = revision)
-        job = scope.launch {
-            try {
-                when (action) {
-                    is AccountAction.Enroll -> {
-                        check(session == null && action.uri.scheme == "content")
-                        permit = withContext(Dispatchers.IO) {
-                            val bytes = requireNotNull(app.contentResolver.openInputStream(action.uri)).use { input ->
-                                val buffer = ByteArray(1025)
-                                var count = 0
-                                while (count < buffer.size) {
-                                    val read = input.read(buffer, count, buffer.size - count)
-                                    if (read <= 0) break
-                                    count += read
-                                }
-                                buffer.copyOf(count)
+        current.value = current.value.copy(busy=true,error=null,info=null)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                serial.withLock {
+                    try {
+                        when (action) {
+                            AccountAction.Restore -> AccountUi(features=api.features(),page=api.restore())
+                            AccountAction.Logout -> {
+                                api.logout()
+                                AccountUi(features=old.features,info=R.string.a6_signed_out)
                             }
-                            OwnerPermit.parse(bytes, BuildConfig.OWNER_KEY, System.currentTimeMillis() / 1000)
+                            AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
+                            is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
+                            is AccountAction.Messages -> old.copy(thread=action.id to api.messages(action.id),error=null)
+                            is AccountAction.Submit -> {
+                                api.submit(action.op,action.mobile,action.secret,action.code,action.name)
+                                when (action.op) {
+                                    "login" -> AccountUi(features=old.features,page=api.read())
+                                    "register","reset" -> AccountUi(features=old.features,info=R.string.a6_done)
+                                    else -> old.copy(info=R.string.a6_sent,error=null)
+                                }
+                            }
+                            else -> old
                         }
-                        current.value = AccountUi(enrolled = true, generation = revision)
-                    }
-                    is AccountAction.Login -> {
-                        val allowed = checkNotNull(permit)
-                        check(session == null)
-                        val api = SiteLogin()
-                        session = api
-                        val page = withContext(Dispatchers.IO) { api.open(action.mobile, action.secret, allowed) }
-                        if (api.remainingMs() == 0L) throw SessionEnded()
-                        current.value = AccountUi(page = page, generation = revision)
-                        permit = null
-                        timer = scope.launch {
-                            delay(api.remainingMs())
-                            if (generation == revision) clear(R.string.account_expired)
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (e: Exception) {
+                        val msg = when(e) {
+                            is SessionEnded,is AccountDenied -> R.string.account_expired
+                            is InvalidForm -> R.string.a6_invalid
+                            is LoginLimited -> R.string.account_limit
+                            is OfflineLogout -> R.string.a6_offline
+                            else -> R.string.account_error
                         }
+                        if (e is SessionEnded || e is AccountDenied) {
+                            runCatching { api.forget() }
+                            AccountUi(features=old.features,error=msg)
+                        } else if (action is AccountAction.Messages || action is AccountAction.Usage) {
+                            old.copy(error=msg,thread=null)
+                        } else AccountUi(features=old.features,error=msg,
+                            retry=action==AccountAction.Restore || action==AccountAction.Refresh ||
+                                (action is AccountAction.Submit && action.op=="login" && msg==R.string.account_error))
+                    } finally {
+                        if (action is AccountAction.Submit) action.secret.fill('\u0000')
                     }
-                    AccountAction.Refresh -> {
-                        val api = checkNotNull(session)
-                        val page = withContext(Dispatchers.IO) { api.read() }
-                        current.value = AccountUi(page = page, generation = revision)
-                    }
-                    is AccountAction.Usage -> {
-                        val api = checkNotNull(session)
-                        val meter = withContext(Dispatchers.IO) { api.usage(action.id) }
-                        current.value = AccountUi(page = old.page, meters = old.meters + (action.id to meter),
-                            generation = revision)
-                    }
-                    else -> Unit
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (revision == generation) {
-                    val message = when {
-                        action is AccountAction.Enroll || e is AccountDenied -> R.string.account_denied
-                        e is LoginLimited -> R.string.account_limit
-                        e is SessionEnded -> R.string.account_expired
-                        else -> R.string.account_error
-                    }
-                    if (action is AccountAction.Usage && e !is AccountDenied && e !is SessionEnded) {
-                        current.value = AccountUi(page = old.page, meters = old.meters - action.id,
-                            error = message, generation = revision)
-                    } else clear(message)
-                }
-            } finally {
-                if (action is AccountAction.Login) action.secret.fill('\u0000')
+            }
+            if (revision==generation) {
+                if (result.info==R.string.a6_done) generation++
+                current.value = result.copy(generation=generation,busy=false)
             }
         }
     }

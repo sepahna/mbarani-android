@@ -33,9 +33,9 @@ internal class TokenCipher(private val key: SecretKey) {
 }
 
 /** Local fixture only. A future remote origin must use a separate key and storage namespace. */
-internal class BridgeVault(private val context: Context) : RefreshVault {
-    private val file by lazy { AtomicFile(File(context.noBackupFilesDir, "bridge-local-v1")) }
-    private val alias = "barani.alpha3.local.v1"
+internal class BridgeVault(private val context: Context, private val site: Boolean = false) : RefreshVault {
+    private val file by lazy { AtomicFile(File(context.noBackupFilesDir, if (site) "site-session-6" else "bridge-local-v1")) }
+    private val alias = if (site) "barani.site.session.6" else "barani.alpha3.local.v1"
 
     private fun cipher(): TokenCipher {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

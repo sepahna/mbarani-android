@@ -1,0 +1,21 @@
+<resources>
+    <string name="a6_policy">Sign in with your website account</string>
+    <string name="a6_admin">Administrator</string>
+    <string name="a6_exit">Sign out</string>
+    <string name="a6_empty">No tickets</string>
+    <string name="a6_thread">View messages</string>
+    <string name="a6_you">You</string>
+    <string name="a6_attachment">Attachment</string>
+    <string name="a6_reset">Reset password</string>
+    <string name="a6_sms_off">SMS verification is unavailable. Try again later.</string>
+    <string name="a6_send">Send code</string>
+    <string name="a6_code">Verification code</string>
+    <string name="a6_hide">Hide</string>
+    <string name="a6_show">Show</string>
+    <string name="a6_hint">Use at least eight characters and matching passwords.</string>
+    <string name="a6_signed_out">Signed out</string>
+    <string name="a6_invalid">Check your mobile, password or verification code.</string>
+    <string name="a6_offline">Local session cleared. Server revocation could not be confirmed.</string>
+    <string name="a6_done">Completed. Sign in with your password.</string>
+    <string name="a6_sent">Check your phone for the verification code.</string>
+</resources>

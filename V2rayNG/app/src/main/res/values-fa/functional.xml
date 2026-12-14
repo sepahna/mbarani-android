@@ -1,0 +1,21 @@
+<resources>
+    <string name="a6_policy">با حساب سایت وارد شوید</string>
+    <string name="a6_admin">مدیر سایت</string>
+    <string name="a6_exit">خروج از حساب</string>
+    <string name="a6_empty">تیکتی ثبت نشده است</string>
+    <string name="a6_thread">مشاهده پیام‌ها</string>
+    <string name="a6_you">شما</string>
+    <string name="a6_attachment">پیوست</string>
+    <string name="a6_reset">بازیابی رمز عبور</string>
+    <string name="a6_sms_off">تأیید پیامکی فعلاً در دسترس نیست.</string>
+    <string name="a6_send">ارسال کد</string>
+    <string name="a6_code">کد تأیید</string>
+    <string name="a6_hide">پنهان</string>
+    <string name="a6_show">نمایش</string>
+    <string name="a6_hint">حداقل ۸ نویسه وارد کنید. رمز و تکرار آن باید یکسان باشند.</string>
+    <string name="a6_signed_out">از حساب خارج شدید.</string>
+    <string name="a6_invalid">شماره، رمز یا کد تأیید را بررسی کنید.</string>
+    <string name="a6_offline">نشست محلی پاک شد. ابطال سمت سرور تأیید نشد.</string>
+    <string name="a6_done">انجام شد. با رمز خود وارد شوید.</string>
+    <string name="a6_sent">پیامک کد تأیید را بررسی کنید.</string>
+</resources>
