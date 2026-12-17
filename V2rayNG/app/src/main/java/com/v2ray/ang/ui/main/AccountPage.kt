@@ -6,6 +6,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,11 +20,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.Meter
+import com.v2ray.ang.handler.PersonalPage
 import com.v2ray.ang.handler.PurchaseRow
 import java.text.NumberFormat
 
 @Composable
-internal fun AccountPage(state: AccountUi, onAction: (MainAction) -> Unit, modifier: Modifier) {
+internal fun AccountPage(state: AccountUi, onAction: (MainAction) -> Unit, modifier: Modifier, contentPadding: PaddingValues, ordersOnly: Boolean = false) {
+    AccountPrivacy(onAction)
+    AccountContent(state,onAction,modifier,contentPadding,ordersOnly)
+}
+
+@Composable
+internal fun AccountPrivacy(onAction: (MainAction) -> Unit) {
     val context = LocalContext.current
     DisposableEffect(context) {
         val window = (context as? android.app.Activity)?.window
@@ -40,9 +48,20 @@ internal fun AccountPage(state: AccountUi, onAction: (MainAction) -> Unit, modif
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+}
+@Composable
+private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, modifier: Modifier, contentPadding: PaddingValues, ordersOnly: Boolean) {
     val page = state.page
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val waiting = ordersOnly && page?.orders?.any { it.waitingForService } == true
+    LaunchedEffect(waiting, lifecycle, state.generation) {
+        while (waiting) {
+            kotlinx.coroutines.delay(30_000)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) onAction(AccountAction.PollOrders)
+        }
+    }
     key(state.generation, page != null) {
-        LazyColumn(modifier.imePadding(), contentPadding = PaddingValues(16.dp),
+        LazyColumn(modifier.padding(contentPadding).consumeWindowInsets(contentPadding).imePadding(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
@@ -67,6 +86,21 @@ internal fun AccountPage(state: AccountUi, onAction: (MainAction) -> Unit, modif
                 } else item { AccountEntry(state,onAction) }
                 return@LazyColumn
             }
+            if (!ordersOnly) {
+            page.wallet?.let { balance ->
+                item {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(stringResource(R.string.site_wallet), style=MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(balance)),
+                                style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+            item { AccountEmailCard(page, state, onAction) }
+            item { AccountMobileCard(page, state, onAction) }
+            }
             item {
                 Text(stringResource(R.string.account_plans), style = MaterialTheme.typography.titleLarge)
                 TextButton(enabled = !state.busy, onClick = { onAction(AccountAction.Refresh) }) {
@@ -78,6 +112,7 @@ internal fun AccountPage(state: AccountUi, onAction: (MainAction) -> Unit, modif
             items(subscriptions, key = { "s${it.id}" }) { order ->
                 SubscriptionCard(order, state.meters[order.id], state.busy) { onAction(AccountAction.Usage(order.id)) }
             }
+            if (!ordersOnly) return@LazyColumn
             item { Text(stringResource(R.string.account_history), style = MaterialTheme.typography.titleLarge) }
             if (page.orders.isEmpty()) item { Text(stringResource(R.string.account_none)) }
             items(page.orders, key = { "o${it.id}" }) { row ->
@@ -90,26 +125,36 @@ internal fun AccountPage(state: AccountUi, onAction: (MainAction) -> Unit, modif
                     }
                 }
             }
-            item {
-                Text(stringResource(R.string.account_tickets), style = MaterialTheme.typography.titleLarge)
-                if (page.tickets.isEmpty()) Text(stringResource(R.string.a6_empty))
-            }
-            items(page.tickets,key = { "t${it.id}" }) { ticket ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        Text(ticket.subject,style=MaterialTheme.typography.titleMedium)
-                        Text("#${ticket.id}  ·  ${ticket.status}")
-                        TextButton(onClick={ onAction(AccountAction.Messages(ticket.id)) },enabled=!state.busy) {
-                            Text(stringResource(R.string.a6_thread))
-                        }
-                        state.thread?.takeIf { it.first == ticket.id }?.second?.forEach { msg ->
-                            HorizontalDivider()
-                            Text(stringResource(if (msg.staff) R.string.bridge_support else R.string.a6_you) + "  ·  " + msg.day,
-                                style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
-                            Text(msg.body.ifBlank { stringResource(R.string.a6_attachment) })
-                        }
+        }
+    }
+}
+
+@Composable
+private fun AccountMobileCard(page: PersonalPage, state: AccountUi, onAction: (MainAction) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.site_mobile_verification),style=MaterialTheme.typography.titleMedium)
+            Text(page.mobile.ifBlank { "—" },style=MaterialTheme.typography.bodyMedium)
+            Text(stringResource(if(page.mobileVerified) R.string.site_mobile_verified_status else R.string.site_mobile_unverified_status),
+                color=if(page.mobileVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+            if(!page.mobileVerified) {
+                if(state.features.smsVerification) {
+                    OutlinedTextField(password,{password=it.take(256)},Modifier.fillMaxWidth(),enabled=!state.busy,
+                        label={Text(stringResource(R.string.account_password))},singleLine=true,
+                        visualTransformation=PasswordVisualTransformation(),
+                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+                    OutlinedButton(onClick={onAction(AccountAction.MobileCode(password.toCharArray()));password=""},
+                        enabled=!state.busy && password.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.site_mobile_send_code))
                     }
-                }
+                    OutlinedTextField(code,{code=it.filter(Char::isDigit).take(6)},Modifier.fillMaxWidth(),enabled=!state.busy,
+                        label={Text(stringResource(R.string.a6_code))},singleLine=true,
+                        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword))
+                    Button(onClick={onAction(AccountAction.MobileVerify(code))},enabled=!state.busy && code.length in 4..6,
+                        modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.site_mobile_verify)) }
+                } else Text(stringResource(R.string.site_mobile_unavailable),style=MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -123,20 +168,26 @@ private fun AccountEntry(state: AccountUi, onAction: (MainAction) -> Unit) {
     var repeat by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
+    var lastName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var resetMethod by remember { mutableStateOf("sms") }
     var show by remember { mutableStateOf(false) }
     val login = mode == "login"
     val active = !state.busy
-    val enabled = login || if (mode=="register") state.features.register else state.features.reset
+    val enabled = login || if (mode=="register") state.features.register
+        else if (resetMethod=="email") state.features.emailReset else state.features.reset
     val valid = runCatching { com.v2ray.ang.handler.OwnerPermit.normalize(mobile) }.isSuccess
+    val validEmail = com.v2ray.ang.handler.AccountEmailRules.valid(email)
     fun switch(next: String) {
         mode = next
         password = ""
         repeat = ""
         code = ""
+        email = ""
         show = false
     }
     fun submit(op: String) {
-        onAction(AccountAction.Submit(op,mobile,password.toCharArray(),code,name))
+        onAction(AccountAction.Submit(op,mobile,password.toCharArray(),code,name,email,lastName))
         password = ""
         repeat = ""
         show = false
@@ -147,18 +198,36 @@ private fun AccountEntry(state: AccountUi, onAction: (MainAction) -> Unit) {
             FilterChip(mode=="register",{switch("register")},{Text(stringResource(R.string.account_register))},enabled=active)
         }
         if (mode=="reset") Text(stringResource(R.string.a6_reset),style=MaterialTheme.typography.titleLarge)
+        if (mode=="reset") Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(resetMethod=="sms",{resetMethod="sms"},{Text(stringResource(R.string.a6_sms_method))},enabled=active)
+            FilterChip(resetMethod=="email",{resetMethod="email"},{Text(stringResource(R.string.a61_email_method))},enabled=active)
+        }
         if (!enabled) {
-            Text(stringResource(R.string.a6_sms_off))
+            Text(stringResource(if (mode=="reset" && resetMethod=="email") R.string.a61_email_off else R.string.a6_sms_off))
             return@Column
         }
-        if (mode=="register") OutlinedTextField(name,{name=it.take(90)},Modifier.fillMaxWidth(),
-            label={Text(stringResource(R.string.account_name))},enabled=active,singleLine=true)
+        if (mode=="register") {
+            OutlinedTextField(name,{name=it.take(90)},Modifier.fillMaxWidth(),
+                label={Text(stringResource(R.string.account_name))},enabled=active,singleLine=true)
+            OutlinedTextField(lastName,{lastName=it.take(90)},Modifier.fillMaxWidth(),
+                label={Text(stringResource(R.string.site_last_name))},enabled=active,singleLine=true)
+            OutlinedTextField(email,{email=it.take(190)},Modifier.fillMaxWidth(),
+                isError=email.isNotEmpty() && !validEmail,label={Text(stringResource(R.string.a61_email_optional))},
+                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),enabled=active,singleLine=true)
+        }
         OutlinedTextField(mobile,{mobile=it.take(16)},Modifier.fillMaxWidth(),enabled=active,
             isError=mobile.isNotEmpty() && !valid,label={Text(stringResource(R.string.account_mobile))},
             keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Phone),singleLine=true)
-        if (!login) {
-            OutlinedButton(onClick={submit(if(mode=="register") "register-code" else "forgot")},enabled=active && valid) {
-                Text(stringResource(R.string.a6_send))
+        if (mode=="reset" && resetMethod=="email") OutlinedTextField(email,{email=it.take(190)},Modifier.fillMaxWidth(),
+            enabled=active,isError=email.isNotEmpty() && !validEmail,label={Text(stringResource(R.string.a61_email))},
+            keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),singleLine=true)
+        if (mode=="reset") {
+            OutlinedButton(onClick={
+                if (mode=="register") submit("register-code")
+                else if (resetMethod=="sms") submit("forgot")
+                else onAction(AccountAction.Submit("email-request",mobile,charArrayOf(),"",name,email))
+            },enabled=active && valid && (mode!="reset" || resetMethod!="email" || validEmail)) {
+                Text(stringResource(if(mode=="reset" && resetMethod=="email") R.string.a61_send_email else R.string.a6_send))
             }
             OutlinedTextField(code,{code=it.filter(Char::isDigit).take(10)},Modifier.fillMaxWidth(),
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),singleLine=true,
@@ -173,10 +242,22 @@ private fun AccountEntry(state: AccountUi, onAction: (MainAction) -> Unit) {
             OutlinedTextField(repeat,{repeat=it.take(256)},Modifier.fillMaxWidth(),enabled=active,
                 label={Text(stringResource(R.string.account_repeat))},singleLine=true,isError=repeat.isNotEmpty() && repeat!=password,
                 keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),visualTransformation=mask)
-            Text(stringResource(R.string.a6_hint),style=MaterialTheme.typography.bodySmall)
+            Text(stringResource(if(mode=="register") R.string.site_verification_optional else R.string.a6_hint),
+                style=MaterialTheme.typography.bodySmall)
         }
-        Button(onClick={submit(mode)},enabled=active && valid && password.isNotEmpty() &&
-            (login || (code.length>=4 && password==repeat && password.length>=8 && password.toByteArray().size<=72)),
+        Button(onClick={
+            if(mode=="reset" && resetMethod=="email")
+                onAction(AccountAction.Submit("email-reset",mobile,password.toCharArray(),code,name,email))
+            else submit(mode)
+            password = ""
+            repeat = ""
+            show = false
+        },enabled=active && valid && password.isNotEmpty() &&
+            (login || if(mode=="register") password==repeat && password.length>=8 &&
+                password.toByteArray().size<=72 && (email.isBlank() || validEmail)
+                else if(resetMethod=="email")
+                    com.v2ray.ang.handler.AccountEmailRules.resetReady(email,code,password,repeat)
+                else code.length>=4 && password==repeat && password.length>=8 && password.toByteArray().size<=72),
             modifier=Modifier.fillMaxWidth()) {
             Text(stringResource(when(mode) {
                 "register" -> R.string.account_register
@@ -185,6 +266,37 @@ private fun AccountEntry(state: AccountUi, onAction: (MainAction) -> Unit) {
             }))
         }
         if(login) TextButton(onClick={switch("reset")},enabled=active){Text(stringResource(R.string.a6_reset))}
+    }
+}
+
+@Composable
+private fun AccountEmailCard(page: PersonalPage, state: AccountUi, onAction: (MainAction) -> Unit) {
+    var email by remember(page.email) { mutableStateOf(page.email) }
+    var password by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    val validEmail = com.v2ray.ang.handler.AccountEmailRules.valid(email)
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.a61_email_profile),style=MaterialTheme.typography.titleMedium)
+            Text(stringResource(if(page.emailVerified) R.string.a61_email_verified_status else R.string.a61_email_unverified_status),
+                color=if(page.emailVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+            OutlinedTextField(email,{email=it.take(190)},Modifier.fillMaxWidth(),enabled=!state.busy,
+                label={Text(stringResource(R.string.a61_email))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email),
+                isError=email.isNotEmpty() && !validEmail,singleLine=true)
+            OutlinedTextField(password,{password=it.take(256)},Modifier.fillMaxWidth(),enabled=!state.busy,
+                label={Text(stringResource(R.string.account_password))},singleLine=true,
+                visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password))
+            OutlinedButton(onClick={
+                onAction(AccountAction.EmailCode(email,password.toCharArray()))
+                password=""
+            },enabled=!state.busy && validEmail && password.isNotEmpty(),modifier=Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.a61_send_email))
+            }
+            OutlinedTextField(code,{code=it.filter(Char::isDigit).take(6)},Modifier.fillMaxWidth(),enabled=!state.busy,
+                label={Text(stringResource(R.string.a6_code))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),singleLine=true)
+            Button(onClick={onAction(AccountAction.EmailVerify(email,code))},enabled=!state.busy && validEmail && code.length==6,
+                modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.a61_verify_email)) }
+        }
     }
 }
 

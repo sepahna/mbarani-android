@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import android.app.Application
+import android.net.Uri
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.*
 import kotlinx.coroutines.*
@@ -10,9 +11,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal sealed interface AccountAction : MainAction {
-    class Submit(val op: String, val mobile: String, val secret: CharArray, val code: String, val name: String) : AccountAction
+    class Submit(val op: String, val mobile: String, val secret: CharArray, val code: String,
+                 val name: String, val email: String = "", val lastName: String = "") : AccountAction
+    data class TicketCreate(val subject: String, val body: String) : AccountAction
+    data class TicketReply(val id: Long, val body: String, val attachment: Uri?) : AccountAction
+    class EmailCode(val email: String, val secret: CharArray) : AccountAction
+    class EmailVerify(val email: String, val code: String) : AccountAction
+    class MobileCode(val secret: CharArray) : AccountAction
+    class MobileVerify(val code: String) : AccountAction
     class Usage(val id: Long) : AccountAction
     class Messages(val id: Long) : AccountAction
+    data object PollOrders : AccountAction
     data object Refresh : AccountAction
     data object Logout : AccountAction
     data object Restore : AccountAction
@@ -29,7 +38,7 @@ internal data class AccountUi(
 internal class AccountController(app: Application, private val scope: CoroutineScope) {
     private val current = MutableStateFlow(AccountUi())
     val state = current.asStateFlow()
-    private val api = SiteLogin(BridgeVault(app,true))
+    private val api = SiteLogin(BridgeVault(app,true), app.contentResolver)
     private val serial = Mutex()
     private var generation = 0
 
@@ -42,6 +51,8 @@ internal class AccountController(app: Application, private val scope: CoroutineS
         val old = current.value
         if (old.busy && action != AccountAction.Logout) {
             if (action is AccountAction.Submit) action.secret.fill('\u0000')
+            if (action is AccountAction.EmailCode) action.secret.fill('\u0000')
+            if (action is AccountAction.MobileCode) action.secret.fill('\u0000')
             return
         }
         if (action == AccountAction.Restore && old.page != null) return
@@ -58,16 +69,49 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 api.logout()
                                 AccountUi(features=old.features,info=R.string.a6_signed_out)
                             }
+                            AccountAction.PollOrders -> {
+                                val rows = api.refreshOrders()
+                                old.copy(page=old.page?.copy(orders=rows), meters=old.meters.filterKeys { id ->
+                                    rows.any { it.id == id && it.issued && !it.disabled && it.status == "approved" }
+                                })
+                            }
                             AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
                             is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
-                            is AccountAction.Messages -> old.copy(thread=action.id to api.messages(action.id),error=null)
+                            is AccountAction.Messages -> old.copy(thread=action.id to api.messages(action.id),page=api.read(),error=null)
+                            is AccountAction.TicketCreate -> {
+                                api.createTicket(action.subject,action.body)
+                                AccountUi(features=old.features,page=api.read(),info=R.string.site_ticket_created)
+                            }
+                            is AccountAction.TicketReply -> {
+                                api.replyTicket(action.id,action.body,action.attachment)
+                                AccountUi(features=old.features,page=api.read(),
+                                    thread=action.id to api.messages(action.id),info=R.string.site_ticket_sent)
+                            }
                             is AccountAction.Submit -> {
-                                api.submit(action.op,action.mobile,action.secret,action.code,action.name)
+                                api.submit(action.op,action.mobile,action.secret,action.code,action.name,action.email,action.lastName)
                                 when (action.op) {
-                                    "login" -> AccountUi(features=old.features,page=api.read())
-                                    "register","reset" -> AccountUi(features=old.features,info=R.string.a6_done)
+                                    "login","register" -> AccountUi(features=old.features,page=api.read(),
+                                        info=if(action.op=="register") R.string.site_account_created else null)
+                                    "reset","email-reset" -> AccountUi(features=old.features,info=R.string.a6_done)
+                                    "email-request" -> old.copy(info=R.string.a61_recovery_sent,error=null)
                                     else -> old.copy(info=R.string.a6_sent,error=null)
                                 }
+                            }
+                            is AccountAction.EmailCode -> {
+                                api.sendProfileEmailCode(action.email,action.secret)
+                                old.copy(info=R.string.a61_email_code_sent,error=null)
+                            }
+                            is AccountAction.EmailVerify -> {
+                                api.verifyProfileEmail(action.email,action.code)
+                                AccountUi(features=old.features,page=api.read(),info=R.string.a61_email_verified)
+                            }
+                            is AccountAction.MobileCode -> {
+                                api.sendProfileMobileCode(action.secret)
+                                old.copy(info=R.string.site_mobile_code_sent,error=null)
+                            }
+                            is AccountAction.MobileVerify -> {
+                                api.verifyProfileMobile(action.code)
+                                AccountUi(features=old.features,page=api.read(),info=R.string.site_mobile_verified)
                             }
                             else -> old
                         }
@@ -84,13 +128,19 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         if (e is SessionEnded || e is AccountDenied) {
                             runCatching { api.forget() }
                             AccountUi(features=old.features,error=msg)
-                        } else if (action is AccountAction.Messages || action is AccountAction.Usage) {
-                            old.copy(error=msg,thread=null)
+                        } else if (action == AccountAction.PollOrders) old
+                        else if (action is AccountAction.Messages || action is AccountAction.Usage ||
+                            action is AccountAction.TicketCreate || action is AccountAction.TicketReply ||
+                            action is AccountAction.EmailCode || action is AccountAction.EmailVerify ||
+                            action is AccountAction.MobileCode || action is AccountAction.MobileVerify) {
+                            old.copy(error=msg,info=null)
                         } else AccountUi(features=old.features,error=msg,
                             retry=action==AccountAction.Restore || action==AccountAction.Refresh ||
                                 (action is AccountAction.Submit && action.op=="login" && msg==R.string.account_error))
                     } finally {
                         if (action is AccountAction.Submit) action.secret.fill('\u0000')
+                        if (action is AccountAction.EmailCode) action.secret.fill('\u0000')
+                        if (action is AccountAction.MobileCode) action.secret.fill('\u0000')
                     }
                 }
             }

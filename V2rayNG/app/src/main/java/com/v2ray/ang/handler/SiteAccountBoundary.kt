@@ -8,7 +8,7 @@ internal interface WebsiteIdentity {
 }
 
 internal data class OwnedOrder(val id: Long, val status: String, val expiresAtEpochSeconds: Long?)
-internal data class OwnedTicket(val id: Long, val subject: String, val status: String = "")
+internal data class OwnedTicket(val id: Long, val subject: String, val status: String = "", val unread: Int = 0)
 internal data class AccountSummary(val id: Long, val displayName: String)
 internal data class Entitlement(val orderId: Long, val remainingBytes: Long?, val expiresAtEpochSeconds: Long?)
 

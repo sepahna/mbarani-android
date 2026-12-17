@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.main
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,8 +32,18 @@ private fun SiteCopy(item: SiteText) {
 }
 
 @Composable
-internal fun SitePage(tab: Int, state: CatalogState, onAction: (MainAction) -> Unit, modifier: Modifier) {
+internal fun SitePage(
+    tab: Int,
+    state: CatalogState,
+    onAction: (MainAction) -> Unit,
+    modifier: Modifier,
+    account: AccountUi = AccountUi(),
+    onAccountAction: (MainAction) -> Unit = {},
+    onOpenAccount: () -> Unit = {},
+) {
     val data = state.data
+    val browser = androidx.compose.ui.platform.LocalUriHandler.current
+    var linkError by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val category = selected?.takeIf { data?.categories?.containsKey(it) == true }
     LaunchedEffect(tab) { if (tab != 2) onAction(ReadCatalog(false)) }
@@ -45,7 +58,15 @@ internal fun SitePage(tab: Int, state: CatalogState, onAction: (MainAction) -> U
                 if (tab == 2) {
                     Text(stringResource(R.string.site_account_pending))
                 } else {
-                    Text("mbarani.ir", style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        TextButton(onClick = {
+                            linkError = runCatching { browser.openUri("https://mbarani.ir/channel") }.isFailure
+                        }) { Text(stringResource(R.string.a7_channel)) }
+                        if (tab == 3) TextButton(onClick = {
+                            linkError = runCatching { browser.openUri("https://mbarani.ir/tickets") }.isFailure
+                        }) { Text(stringResource(R.string.a7_web_ticket)) }
+                    }
+                    if (linkError) Text(stringResource(R.string.a7_browser_error))
                     if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (state.failed || data?.incomplete == true) {
                         Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_partial),
@@ -56,13 +77,20 @@ internal fun SitePage(tab: Int, state: CatalogState, onAction: (MainAction) -> U
                     }
                 }
             }
-            if (data == null || tab == 2) return@LazyColumn
+            if (tab == 2) return@LazyColumn
             if (tab == 3) {
-                items(data.help) { text ->
-                    OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { SiteCopy(text) } }
+                item { SupportTickets(account, onAccountAction, onOpenAccount) }
+                item { Text(stringResource(R.string.site_help_title), style = MaterialTheme.typography.titleLarge) }
+                if (data == null) {
+                    item { Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_loading_help)) }
+                } else {
+                    items(data.help) { text ->
+                        OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { SiteCopy(text) } }
+                    }
                 }
                 return@LazyColumn
             }
+            if (data == null) return@LazyColumn
             if (data.banners.isNotEmpty()) item {
                 val pager = rememberPagerState { data.banners.size }
                 Card(Modifier.fillMaxWidth()) {
@@ -111,4 +139,136 @@ internal fun SitePage(tab: Int, state: CatalogState, onAction: (MainAction) -> U
             }
         }
     }
+}
+
+@Composable
+private fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, onOpenAccount: () -> Unit) {
+    val page = state.page
+    var subject by remember(state.generation) { mutableStateOf("") }
+    var newMessage by remember(state.generation) { mutableStateOf("") }
+    var target by remember { mutableStateOf<Long?>(null) }
+    var reply by remember(target) { mutableStateOf("") }
+    var attachment by remember(target) { mutableStateOf<Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { attachment = it }
+    LaunchedEffect(page,state.busy) {
+        if (!state.busy && page == null && state.error != null) target=null
+        if (!state.busy && page!=null && attachment!=null && state.thread==null && state.error==null) {
+            target?.takeIf { id -> page.tickets.any { it.id==id } }?.let { onAction(AccountAction.Messages(it)) }
+        }
+    }
+    LaunchedEffect(state.info,state.busy) {
+        if (!state.busy && state.info == R.string.site_ticket_sent) { reply=""; attachment=null }
+        if (!state.busy && state.info == R.string.site_ticket_created) { subject=""; newMessage="" }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.account_tickets), style = MaterialTheme.typography.titleLarge)
+            val unread = page?.tickets?.sumOf { it.unread } ?: 0
+            if (unread > 0) Text(stringResource(R.string.site_ticket_unread, unread),
+                style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+        }
+        when {
+            state.busy && page == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            page == null -> {
+                Text(stringResource(R.string.site_tickets_sign_in))
+                Button(onClick = onOpenAccount) { Text(stringResource(R.string.account_login)) }
+                state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+            }
+            else -> {
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.site_ticket_new),style=MaterialTheme.typography.titleMedium)
+                        val subscriptions = page.orders.filter { it.issued && !it.disabled && it.status == "approved" }
+                        if (subscriptions.isNotEmpty()) {
+                            var expanded by remember { mutableStateOf(false) }
+                            Box {
+                                TextButton(enabled = !state.busy && subject.isBlank() && newMessage.isBlank(),
+                                    onClick = { expanded = true }) { Text(stringResource(R.string.a7_traffic)) }
+                                DropdownMenu(expanded, { expanded = false }) {
+                                    subscriptions.forEach { order ->
+                                        val label = "#${order.id} · ${order.title}"
+                                        val volume = when (val gb = order.volumeGb) {
+                                            null -> ""
+                                            0.0 -> stringResource(R.string.a7_unlimited)
+                                            else -> stringResource(R.string.a7_volume, NumberFormat.getNumberInstance().format(gb))
+                                        }
+                                        val title = stringResource(R.string.a7_subject, order.id.toString())
+                                        val draft = stringResource(R.string.a7_draft, label, volume)
+                                        DropdownMenuItem(text = { Text(label + volume) }, onClick = {
+                                            subject = title
+                                            newMessage = draft
+                                            expanded = false
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                        OutlinedTextField(subject,{subject=it.take(200)},Modifier.fillMaxWidth(),
+                            enabled=!state.busy,singleLine=true,label={Text(stringResource(R.string.site_ticket_subject))})
+                        OutlinedTextField(newMessage,{newMessage=it.take(4000)},Modifier.fillMaxWidth(),
+                            enabled=!state.busy,label={Text(stringResource(R.string.site_ticket_message))},minLines=3)
+                        Button(onClick={onAction(AccountAction.TicketCreate(subject,newMessage))},
+                            enabled=!state.busy && subject.trim().length>=3 && newMessage.trim().length>=2,
+                            modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.site_ticket_create)) }
+                    }
+                }
+                state.info?.let { Text(stringResource(it), color=MaterialTheme.colorScheme.primary) }
+                if (page.tickets.isEmpty()) Text(stringResource(R.string.a6_empty))
+                page.tickets.forEach { ticket ->
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(ticket.subject, style = MaterialTheme.typography.titleMedium)
+                        if(ticket.unread>0) Text(stringResource(R.string.site_ticket_unread,ticket.unread),
+                            color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
+                        val status = supportTicketStatusResource(ticket.status)
+                        Text("#${ticket.id} · ${stringResource(status)}", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { target=ticket.id; onAction(AccountAction.Messages(ticket.id)) }, enabled = !state.busy) {
+                            Text(stringResource(R.string.a6_thread))
+                        }
+                        state.thread?.takeIf { it.first == ticket.id }?.second?.forEach { message ->
+                            HorizontalDivider()
+                            Text(
+                                stringResource(if (message.staff) R.string.bridge_support else R.string.a6_you) + " · " + message.day,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            if(message.body.isNotBlank()) Text(message.body)
+                            if(message.attachment.isNotBlank()) Text(message.attachment)
+                        }
+                        if(ticket.status!="closed" && target==ticket.id && state.thread?.first==ticket.id) {
+                            OutlinedTextField(reply,{reply=it.take(4000)},Modifier.fillMaxWidth(),enabled=!state.busy,
+                                label={Text(stringResource(R.string.site_ticket_reply))},minLines=2)
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick={picker.launch(arrayOf("image/png","image/jpeg","text/plain"))},enabled=!state.busy) {
+                                    Text(stringResource(R.string.site_ticket_attach))
+                                }
+                                if (attachment != null) TextButton(enabled = !state.busy, onClick = { attachment = null }) {
+                                    Text(stringResource(R.string.a7_remove))
+                                }
+                            }
+                            attachment?.let { uri ->
+                                AsyncImage(model=uri, contentDescription=stringResource(R.string.site_ticket_attach),
+                                    modifier=Modifier.fillMaxWidth().heightIn(max=240.dp))
+                            }
+                            Button(onClick={
+                                onAction(AccountAction.TicketReply(ticket.id,reply,attachment))
+
+                            },enabled=!state.busy && (reply.isNotBlank() || attachment!=null),modifier=Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.site_ticket_send_reply))
+                            }
+                        }
+                    }
+                }
+                }
+            }
+        }
+        if (state.error != null && page != null) Text(stringResource(state.error), color = MaterialTheme.colorScheme.error)
+    }
+}
+
+internal fun supportTicketStatusResource(status: String): Int = when (status.lowercase()) {
+    "open", "pending" -> R.string.site_ticket_open
+    "closed" -> R.string.site_ticket_closed
+    "answered", "replied", "in_progress" -> R.string.site_ticket_answered
+    else -> R.string.site_ticket_status_unknown
 }

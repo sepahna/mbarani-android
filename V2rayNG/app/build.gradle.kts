@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -19,8 +19,8 @@ android {
             ?: 799
         require(alphaVersionCode >= 794) { "Alpha version code must preserve Alpha 3 upgrade order" }
         versionCode = alphaVersionCode
-        versionName = "2.4.0-alpha6"
-        resValue("string", "alpha_app_label", "Barani Alpha 6")
+        versionName = "2.4.0-alpha7"
+        resValue("string", "alpha_app_label", "Barani Alpha 7")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

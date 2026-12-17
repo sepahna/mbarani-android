@@ -29,13 +29,13 @@ import java.util.Date
 
 @Composable
 internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
-    val labels = listOf(R.string.bridge_vpn, R.string.bridge_services, R.string.bridge_account, R.string.bridge_support)
+    val labels = listOf(0 to R.string.bridge_vpn, 1 to R.string.bridge_services, 4 to R.string.account_history, 2 to R.string.bridge_account, 3 to R.string.bridge_support)
     NavigationBar {
-        labels.forEachIndexed { index, label ->
+        labels.forEach { (index, label) ->
             NavigationBarItem(
                 selected = selected == index,
                 onClick = { select(index) },
-                icon = { Text(listOf("◈", "▦", "◎", "☏")[index]) },
+                icon = { Text(listOf("◈", "▦", "◎", "☏", "\u2637")[index]) },
                 label = { Text(stringResource(label), maxLines = 1) },
             )
         }

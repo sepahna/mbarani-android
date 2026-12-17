@@ -269,24 +269,34 @@ fun MainScreen(
                     isDarkTheme = isDarkTheme,
                     onAction = onAction
                 )
-                BridgeNavigation(serviceTab) { serviceTab = it }
+                WebsiteTheme { BridgeNavigation(serviceTab) { serviceTab = it } }
                 }
             },
             floatingActionButton = {},
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
 
-            if (serviceTab == 2) {
+            if (serviceTab == 2 || serviceTab == 4) {
                 val account by mainViewModel.account.collectAsStateWithLifecycle()
-                AccountPage(account, onAction, Modifier.fillMaxSize().padding(innerPadding))
+                WebsiteTheme { AccountPage(account, onAction, Modifier.fillMaxSize(), innerPadding, serviceTab == 4) }
             } else if (serviceTab != 0) {
                 val catalog by mainViewModel.catalog.collectAsStateWithLifecycle()
+                val account by mainViewModel.account.collectAsStateWithLifecycle()
+                LaunchedEffect(serviceTab) {
+                    if (serviceTab == 3) onAction(AccountAction.Restore)
+                }
+                WebsiteTheme {
+                if (serviceTab == 3) AccountPrivacy(onAction)
                 SitePage(
                     tab = serviceTab,
                     state = catalog,
                     onAction = onAction,
+                    account = account,
+                    onAccountAction = onAction,
+                    onOpenAccount = { serviceTab = 2 },
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
+                }
             } else if (groups.isNotEmpty()) {
                 Column(
                     modifier = Modifier
