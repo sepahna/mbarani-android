@@ -16,11 +16,11 @@ android {
         val alphaVersionCode = providers.gradleProperty("baraniAlphaVersionCode")
             .orNull
             ?.toIntOrNull()
-            ?: 799
+            ?: 805
         require(alphaVersionCode >= 794) { "Alpha version code must preserve Alpha 3 upgrade order" }
         versionCode = alphaVersionCode
-        versionName = "2.4.0-alpha7"
-        resValue("string", "alpha_app_label", "Barani Alpha 7")
+        versionName = "2.4.0-alpha8"
+        resValue("string", "alpha_app_label", "Barani Alpha 8")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {

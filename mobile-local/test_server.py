@@ -17,6 +17,37 @@ class Contract(unittest.TestCase):
     def get(self, tokens, path="me"):
         return self.c.get(path, headers={"Authorization":"Bearer "+tokens["access_token"]})
 
+    def test_isolated_card_purchase(self):
+        s.checkouts.clear()
+        account = self.login()
+        other = self.login("SECOND")
+        headers = {"Authorization": "Bearer " + account["access_token"]}
+        plan = self.c.get("plans").json()["items"][0]
+        draft = dict(request_id="purchase-01", plan_id=plan["id"], coupon="TEST10")
+
+        def submit(**changes):
+            return self.c.post("checkout", headers=headers, json={**draft, **changes})
+
+        self.assertEqual(submit(amount=1).status_code, 422)
+        self.assertEqual(submit(coupon="INVALID").status_code, 422)
+        order = submit().json()
+        self.assertEqual(order["amount"], plan["amount"] * 9 // 10)
+        self.assertEqual(submit().json(), order)
+        self.assertEqual(submit(coupon="").status_code, 409)
+        path = "checkout/" + order["id"]
+        self.assertEqual(self.get(other, path).status_code, 404)
+        self.assertNotIn("subscription", self.get(account, path).json())
+        for _ in range(2):
+            result = self.c.post(path + "/receipt", headers=headers, content=b"fixture-transfer-confirmation")
+            self.assertEqual(result.json()["status"], "pending")
+        s.approve_test_transfer(order["id"])
+        with self.assertRaises(ValueError):
+            s.approve_test_transfer(order["id"])
+        issued = self.get(account, path).json()
+        self.assertTrue(issued["subscription"].startswith("https://fixture.invalid/sub/"))
+        self.assertEqual(submit(request_id="renewal-01", renewal=order["id"]).status_code, 200)
+        self.assertEqual(len(s.checkouts), 2)
+
     def test_public(self):
         for path in ["plans","plan-categories","banners","announcements"]:
             self.assertTrue(self.c.get(path).json()["items"])

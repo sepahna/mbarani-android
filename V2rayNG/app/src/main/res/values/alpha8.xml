@@ -1,0 +1,16 @@
+<resources>
+    <string name="a8_checkout">Subscription checkout</string>
+    <string name="a8_new">New subscription</string>
+    <string name="a8_renew">Renew</string>
+    <string name="a8_coupon">Discount code</string>
+    <string name="a8_card">Card transfer</string>
+    <string name="a8_wallet">Wallet</string>
+    <string name="a8_reference">Payment reference</string>
+    <string name="a8_choose">Choose receipt</string>
+    <string name="a8_remove">Remove receipt</string>
+    <string name="a8_gated">Preview only. Payments, coupon verification and receipt submission are unavailable.</string>
+    <string name="a8_summary">%1$d active services · %2$d pending orders · %3$d unread messages</string>
+    <string name="a8_media">Open media</string>
+    <string name="a8_send">Send receipt</string>
+    <string name="a8_full">View full channel</string>
+</resources>

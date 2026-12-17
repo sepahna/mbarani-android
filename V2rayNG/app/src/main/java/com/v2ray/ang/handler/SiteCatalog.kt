@@ -31,12 +31,26 @@ internal object SitePublicApi {
         OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
             .callTimeout(12, TimeUnit.SECONDS).retryOnConnectionFailure(false).build()
     }
-    private val allowed = setOf("/api/plans", "/api/plan-categories", "/api/home",
+    private val allowed = setOf("/api/channel", "/api/plans", "/api/plan-categories", "/api/home",
         "/api/announcements", "/api/plans-guide", "/app-banner.php")
     private val media = Regex("/uploads/(hero|carousel|app-banner)/[A-Za-z0-9_-]+[.](png|webp|jpe?g)")
 
     internal fun imagePath(value: String): String? =
         value.removePrefix(ORIGIN).takeIf { media.matches(it) }
+
+    data class Post(val body: String, val kind: String, val mediaUrl: String?)
+
+    fun channel(): List<Post> {
+        val feed = JsonParser.parseString(read("/api/channel").decodeToString()).asJsonObject
+        return feed.getAsJsonArray("posts").take(60).mapNotNull {
+            val row = it.asJsonObject
+            val mediaUrl = row.str("media_url")
+                .takeIf { path -> Regex("/uploads/channel/[A-Za-z0-9_.-]+").matches(path) }
+                ?.let { path -> ORIGIN + path }
+            val body = row.str("body")
+            if (body.isBlank() && mediaUrl == null) null else Post(body, row.str("kind"), mediaUrl)
+        }
+    }
 
     private fun read(path: String, image: Boolean = false): ByteArray {
         require(if (image) media.matches(path) else path in allowed)

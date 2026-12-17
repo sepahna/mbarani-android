@@ -99,7 +99,7 @@ internal object AccountEmailRules {
             password.toByteArray().size <= 72 && password == repeat
     fun asciiDigits(code: String) = code.mapNotNull { it.digitToIntOrNull()?.digitToChar() }.joinToString("")
 }
-internal class ThreadEntry(val staff: Boolean, val body: String, val day: String, val attachment: String = "")
+internal class ThreadEntry(val staff: Boolean, val body: String, val day: String, val attachment: String = "", val messageId: Long = 0)
 internal class InvalidForm : Exception()
 internal class OfflineLogout : Exception()
 
@@ -275,7 +275,23 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
             val staff = AccountMapping.staff(item)
             ThreadEntry(staff,item["body"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty(),
                 (item["created_at"] ?: item["at"])?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(10),
-                item["attachment_name"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(160))
+                item["attachment_name"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(160), item["id"]?.asLong ?: 0L)
+        }
+    }
+
+    fun privateFile(ticket: Long, message: Long): ByteArray {
+        require(ticket in tickets && message > 0)
+        if (access == null || SystemClock.elapsedRealtime() >= deadline) refresh()
+        val request = Request.Builder()
+            .url("https://mbarani.ir/api/alpha6/tickets/$ticket/files/$message")
+            .header("Authorization", "Bearer " + checkNotNull(access))
+            .header("Cache-Control", "no-store").build()
+        return http.newCall(request).execute().use { response ->
+            if (response.code == 401) throw SessionEnded()
+            require(response.code == 200 && response.body.contentType()?.subtype == "octet-stream")
+            val source = response.body.source()
+            require(!source.request(5L * 1024 * 1024 + 1))
+            source.readByteArray()
         }
     }
 

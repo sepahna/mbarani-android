@@ -20,6 +20,8 @@ internal sealed interface AccountAction : MainAction {
     class MobileCode(val secret: CharArray) : AccountAction
     class MobileVerify(val code: String) : AccountAction
     class Usage(val id: Long) : AccountAction
+    class OpenFile(val ticket: Long, val message: Long) : AccountAction
+    data object CloseFile : AccountAction
     class Messages(val id: Long) : AccountAction
     data object PollOrders : AccountAction
     data object Refresh : AccountAction
@@ -32,6 +34,7 @@ internal data class AccountUi(
     val busy: Boolean = false, val page: PersonalPage? = null,
     val meters: Map<Long,Meter> = emptyMap(), val error: Int? = null, val generation: Int = 0,
     val features: Features = Features(), val info: Int? = null,
+    val preview: Pair<String, ByteArray>? = null,
     val thread: Pair<Long,List<ThreadEntry>>? = null, val retry: Boolean = false,
 )
 
@@ -77,7 +80,15 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                             }
                             AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
                             is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
-                            is AccountAction.Messages -> old.copy(thread=action.id to api.messages(action.id),page=api.read(),error=null)
+                            AccountAction.CloseFile -> old.copy(preview = null)
+                            is AccountAction.OpenFile -> {
+                                val thread = requireNotNull(old.thread)
+                                require(thread.first == action.ticket)
+                                val entry = thread.second.single { it.messageId == action.message }
+                                require(entry.attachment.isNotBlank())
+                                old.copy(preview = entry.attachment to api.privateFile(action.ticket, action.message))
+                            }
+                            is AccountAction.Messages -> old.copy(preview = null, thread=action.id to api.messages(action.id),page=api.read(),error=null)
                             is AccountAction.TicketCreate -> {
                                 api.createTicket(action.subject,action.body)
                                 AccountUi(features=old.features,page=api.read(),info=R.string.site_ticket_created)

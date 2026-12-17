@@ -222,6 +222,68 @@ async def announcements(args=Depends(paging)) -> Page[Notice]:
     return page(content.announcements, **args)
 
 
+# Synthetic checkout only. Approval is an in-process test operation.
+class Checkout(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_id: str
+    plan_id: str
+    coupon: Literal["", "TEST10"] = ""
+    renewal: str | None = None
+
+
+checkouts = {}
+
+
+def owned_order(user, order_id):
+    row = checkouts.get(order_id)
+    if not row or row["owner"] != user:
+        raise HTTPException(404)
+    return row
+
+
+@app.post(prefix + "/checkout")
+async def checkout(data: Checkout, user=Depends(owner)):
+    if not 8 <= len(data.request_id) <= 64:
+        raise HTTPException(422)
+    key = hashlib.sha256(f"{user}:{data.request_id}".encode()).hexdigest()
+    if key in checkouts:
+        if checkouts[key]["input"] != data:
+            raise HTTPException(409)
+        return checkouts[key]["order"]
+    plan = next((p for p in content.plans if p.id == data.plan_id), None)
+    if not plan:
+        raise HTTPException(422)
+    if data.renewal and owned_order(user, data.renewal)["order"]["status"] != "issued":
+        raise HTTPException(409)
+    amount = plan.amount * (90 if data.coupon else 100) // 100
+    order = dict(id=key, amount=amount, status="awaiting_receipt")
+    checkouts[key] = dict(owner=user, input=data, order=order)
+    return order
+
+
+@app.post(prefix + "/checkout/{oid}/receipt")
+async def submit_receipt(oid: str, request: Request, user=Depends(owner)):
+    data = await request.body()
+    if data != b"fixture-transfer-confirmation":
+        raise HTTPException(422)
+    order = owned_order(user, oid)["order"]
+    if order["status"] == "awaiting_receipt":
+        order["status"] = "pending"
+    return order
+
+
+def approve_test_transfer(oid):
+    order = checkouts[oid]["order"]
+    if order["status"] != "pending":
+        raise ValueError("Missing pending transfer")
+    order.update(status="issued", subscription="https://fixture.invalid/sub/" + oid)
+
+
+@app.get(prefix + "/checkout/{oid}")
+async def checkout_status(oid: str, user=Depends(owner)):
+    return owned_order(user, oid)["order"]
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=18331, access_log=False)

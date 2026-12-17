@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.main
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +43,8 @@ internal fun SitePage(
     onOpenAccount: () -> Unit = {},
 ) {
     val data = state.data
+    var channelOpen by remember { mutableStateOf(false) }
+    if (channelOpen) ChannelDialog { channelOpen = false }
     val browser = androidx.compose.ui.platform.LocalUriHandler.current
     var linkError by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -60,7 +63,7 @@ internal fun SitePage(
                 } else {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         TextButton(onClick = {
-                            linkError = runCatching { browser.openUri("https://mbarani.ir/channel") }.isFailure
+                            channelOpen = true
                         }) { Text(stringResource(R.string.a7_channel)) }
                         if (tab == 3) TextButton(onClick = {
                             linkError = runCatching { browser.openUri("https://mbarani.ir/tickets") }.isFailure
@@ -134,6 +137,7 @@ internal fun SitePage(
                         Text(stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(plan.price)),
                             style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         if (!plan.available) Text(stringResource(R.string.site_unavailable))
+                        else CheckoutDraft(plan, account.page)
                     }
                 }
             }
@@ -148,6 +152,17 @@ private fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, onO
     var newMessage by remember(state.generation) { mutableStateOf("") }
     var target by remember { mutableStateOf<Long?>(null) }
     var reply by remember(target) { mutableStateOf("") }
+    state.preview?.let { (name, bytes) ->
+        val close = { onAction(AccountAction.CloseFile) }
+        AlertDialog(onDismissRequest = close, title = { Text(name) }, text = {
+            if (name.endsWith(".txt", ignoreCase = true)) {
+                Text(remember(bytes) { bytes.decodeToString(0, minOf(65536, bytes.size)) },
+                    Modifier.verticalScroll(rememberScrollState()))
+            } else {
+                AsyncImage(bytes, name, Modifier.fillMaxWidth().height(300.dp))
+            }
+        }, confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.ok)) } })
+    }
     var attachment by remember(target) { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { attachment = it }
     LaunchedEffect(page,state.busy) {
@@ -233,7 +248,11 @@ private fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, onO
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             if(message.body.isNotBlank()) Text(message.body)
-                            if(message.attachment.isNotBlank()) Text(message.attachment)
+                            if (message.attachment.isNotBlank()) {
+                                TextButton(enabled = !state.busy && message.messageId > 0, onClick = {
+                                    onAction(AccountAction.OpenFile(ticket.id, message.messageId))
+                                }) { Text(message.attachment) }
+                            }
                         }
                         if(ticket.status!="closed" && target==ticket.id && state.thread?.first==ticket.id) {
                             OutlinedTextField(reply,{reply=it.take(4000)},Modifier.fillMaxWidth(),enabled=!state.busy,

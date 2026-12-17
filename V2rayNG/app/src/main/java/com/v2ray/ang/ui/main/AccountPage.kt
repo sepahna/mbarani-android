@@ -70,6 +70,12 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                         Text(page?.name?.ifBlank { null } ?: stringResource(R.string.bridge_account),
                             style = MaterialTheme.typography.headlineMedium)
                         Text(page?.mobile ?: stringResource(R.string.a6_policy), style = MaterialTheme.typography.bodySmall)
+                        if (page != null) {
+                            Text(stringResource(R.string.a8_summary,
+                                page.orders.count { it.issued && !it.disabled && it.status == "approved" },
+                                page.orders.count { it.waitingForService },
+                                page.tickets.sumOf { it.unread }))
+                        }
                         if (page?.role == "admin") Text(stringResource(R.string.a6_admin))
                         if (page != null || state.retry) OutlinedButton(onClick = { onAction(AccountAction.Logout) }) {
                             Text(stringResource(R.string.a6_exit))
