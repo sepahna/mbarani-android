@@ -19,6 +19,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +56,32 @@ fun MainTopBar(
     onSearchToggle: (Boolean) -> Unit,
     onMenuClick: () -> Unit,
     onAction: (MainAction) -> Unit,
-    onMoreMenuAction: (MainMoreMenuAction) -> Unit
+    onMoreMenuAction: (MainMoreMenuAction) -> Unit,
+    isWebsiteScreen: Boolean = false,
+) {
+    if (isWebsiteScreen) {
+        WebsiteTheme {
+            MainTopBarContent(isLoading, showSearch, searchQuery, onSearchQueryChange, onSearchClose,
+                onSearchToggle, onMenuClick, onAction, onMoreMenuAction, isWebsiteScreen)
+        }
+    } else {
+        MainTopBarContent(isLoading, showSearch, searchQuery, onSearchQueryChange, onSearchClose,
+            onSearchToggle, onMenuClick, onAction, onMoreMenuAction, isWebsiteScreen)
+    }
+}
+
+@Composable
+private fun MainTopBarContent(
+    isLoading: Boolean,
+    showSearch: Boolean,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    onSearchClose: () -> Unit,
+    onSearchToggle: (Boolean) -> Unit,
+    onMenuClick: () -> Unit,
+    onAction: (MainAction) -> Unit,
+    onMoreMenuAction: (MainMoreMenuAction) -> Unit,
+    isWebsiteScreen: Boolean,
 ) {
     var showImportMenu by remember { mutableStateOf(false) }
     var importMenuExpanded by remember { mutableStateOf(false) }
@@ -68,6 +95,9 @@ fun MainTopBar(
     val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp - statusBarHeight - navBarHeight - 20.dp
     val channelTitle = stringResource(R.string.title_site_channel)
     val buyTitle = stringResource(R.string.title_site_buy)
+    val messagesTitle = stringResource(R.string.site_messages)
+    val notificationsTitle = stringResource(R.string.site_notifications)
+    val searchTitle = stringResource(R.string.acc_search)
     val isDarkTheme = LocalDarkTheme.current
     val addDescription = stringResource(R.string.acc_add)
 
@@ -82,7 +112,10 @@ fun MainTopBar(
         searchPlaceholder = stringResource(R.string.menu_item_search),
         centerAligned = true,
         titleContent = {
-            Box(modifier = Modifier.wrapContentSize(Alignment.TopCenter)) {
+            if (isWebsiteScreen) {
+                Image(painterResource(R.drawable.barani_logo), stringResource(R.string.site_brand),
+                    Modifier.width(104.dp).height(38.dp), contentScale = ContentScale.Fit)
+            } else Box(modifier = Modifier.wrapContentSize(Alignment.TopCenter)) {
                 CenterAddButton(
                     description = addDescription,
                     onClick = {
@@ -122,14 +155,15 @@ fun MainTopBar(
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BarIcon(R.drawable.ic_menu_24dp, stringResource(R.string.acc_open_menu), onMenuClick)
+                    BarIcon(if (isWebsiteScreen) R.drawable.ic_settings_24dp else R.drawable.ic_menu_24dp,
+                        stringResource(if (isWebsiteScreen) R.string.site_settings else R.string.acc_open_menu), onMenuClick)
                     BarIcon(
                         if (isDarkTheme) R.drawable.ic_sun_24dp else R.drawable.ic_moon_24dp,
                         stringResource(R.string.acc_toggle_theme)
                     ) {
                         ThemeManager.setThemeMode(if (isDarkTheme) "1" else "2")
                     }
-                    Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
+                    if (!isWebsiteScreen) Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
                         BarIcon(R.drawable.ic_sort_24dp, stringResource(R.string.acc_sort_servers)) {
                             showSortMenu = true
                         }
@@ -160,7 +194,7 @@ fun MainTopBar(
                             )
                         }
                     }
-                    Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
+                    if (!isWebsiteScreen) Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
                         BarIcon(R.drawable.ic_more_vert_24dp, stringResource(R.string.acc_more)) {
                             showMenu = true
                         }
@@ -185,16 +219,28 @@ fun MainTopBar(
         },
         actions = {
             if (!showSearch) {
-                BarIcon(R.drawable.ic_channel_24dp, channelTitle) {
-                    onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/channel/", channelTitle))
-                }
-                BarIcon(R.drawable.ic_cart_24dp, buyTitle) {
-                    onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/plans", buyTitle))
+                if (isWebsiteScreen) {
+                    BarIcon(R.drawable.ic_ticket_24dp, stringResource(R.string.site_messages)) {
+                        onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/tickets", messagesTitle))
+                    }
+                    BarIcon(R.drawable.ic_notifications_24dp, stringResource(R.string.site_notifications)) {
+                        // The deployed site exposes notifications through its authenticated header;
+                        // use that existing flow until its account API contract is ported natively.
+                        onAction(MainAction.OpenSite(AppConfig.SITE_URL, notificationsTitle))
+                    }
+                } else {
+                    BarIcon(R.drawable.ic_channel_24dp, channelTitle) {
+                        onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/channel/", channelTitle))
+                    }
+                    BarIcon(R.drawable.ic_cart_24dp, buyTitle) {
+                        onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/plans", buyTitle))
+                    }
                 }
                 BarIcon(R.drawable.ic_search_24dp, stringResource(R.string.acc_search)) {
-                    onSearchToggle(true)
+                    if (isWebsiteScreen) onAction(MainAction.OpenSite(AppConfig.SITE_URL, searchTitle))
+                    else onSearchToggle(true)
                 }
-                BarIcon(
+                if (!isWebsiteScreen) BarIcon(
                     R.drawable.ic_gauge_24dp,
                     stringResource(R.string.title_real_ping_all_server)
                 ) {

@@ -125,7 +125,7 @@ private fun ChannelPlayback(url: String, close: () -> Unit) {
 internal fun CheckoutDraft(plan: SitePlan, account: AccountUi, send: (MainAction) -> Unit) {
     val page = account.page
     var open by remember(plan.id, page) { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }) { Text(stringResource(R.string.a8_checkout)) }
+    SitePrimaryButton(stringResource(R.string.a8_checkout), Modifier.fillMaxWidth()) { open = true }
     if (!open) return
     var coupon by remember { mutableStateOf("") }
     var reference by remember { mutableStateOf("") }

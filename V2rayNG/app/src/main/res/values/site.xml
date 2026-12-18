@@ -1,14 +1,33 @@
 <resources>
+    <string name="site_brand">Barani</string>
+    <string name="site_domain">mbarani.ir</string>
+    <string name="site_settings">Settings</string>
+    <string name="site_messages">Messages and support</string>
+    <string name="site_notifications">Notifications</string>
+    <string name="site_home">Home</string>
+    <string name="site_plans">Plans</string>
+    <string name="site_quick_access">Quick access</string>
+    <string name="site_other_features">Other features</string>
+    <string name="site_latest_articles">Latest articles</string>
+    <string name="site_home_faq">Frequently asked questions</string>
+    <string name="site_open_website">Open website</string>
+    <string name="site_website_link_error">This website link could not be opened.</string>
+    <string name="site_compare_plans">Compare plans</string>
+    <string name="site_compatible_apps">Compatible apps</string>
+    <string name="site_plan_shortcut">Browse plans</string>
+    <string name="site_order_shortcut">Your orders</string>
+    <string name="site_account_shortcut">Your account</string>
     <string name="site_account_pending">Account access is disabled in this build.</string>
     <string name="site_failed">Cannot load the website. Try again.</string>
     <string name="site_partial">Some public content could not be loaded.</string>
     <string name="site_refresh">Refresh</string>
     <string name="site_all">All</string>
-    <string name="site_read_only">Prices from the website. Purchases are disabled.</string>
+    <string name="site_read_only">Current prices, availability and discounts come from Barani.</string>
     <string name="site_empty">No products in this category.</string>
     <string name="site_gb">%1$s GB</string>
     <string name="site_days">%1$d days</string>
     <string name="site_users">Users: %1$d</string>
     <string name="site_price">%1$s toman</string>
     <string name="site_unavailable">Out of stock</string>
+    <string name="site_old_price">Was %1$s toman</string>
 </resources>

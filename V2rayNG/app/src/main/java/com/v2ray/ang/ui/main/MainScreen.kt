@@ -269,8 +269,12 @@ fun MainScreen(
                         showSearch = false
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
-                    onMenuClick = { scope.launch { drawerState.open() } },
+                    onMenuClick = {
+                        if (serviceTab == 0) scope.launch { drawerState.open() }
+                        else onNavigate(MainDestination.Settings)
+                    },
                     onAction = onAction,
+                    isWebsiteScreen = serviceTab != 0,
                     onMoreMenuAction = { action ->
                         when (action) {
                             MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
@@ -302,24 +306,21 @@ fun MainScreen(
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
 
-            if (serviceTab == 2 || serviceTab == 4) {
+            if (serviceTab == 3 || serviceTab == 4) {
                 val account by mainViewModel.account.collectAsStateWithLifecycle()
-                WebsiteTheme { AccountPage(account, onAction, Modifier.fillMaxSize(), innerPadding, serviceTab == 4) }
-            } else if (serviceTab != 0) {
+                WebsiteTheme { AccountPage(account, onAction, Modifier.fillMaxSize(), innerPadding, serviceTab == 3) }
+            } else if (serviceTab == 1 || serviceTab == 2) {
                 val catalog by mainViewModel.catalog.collectAsStateWithLifecycle()
                 val account by mainViewModel.account.collectAsStateWithLifecycle()
-                LaunchedEffect(serviceTab) {
-                    if (serviceTab == 3) onAction(AccountAction.Restore)
-                }
                 WebsiteTheme {
-                if (serviceTab == 3) AccountPrivacy(onAction)
                 SitePage(
                     tab = serviceTab,
                     state = catalog,
                     onAction = onAction,
                     account = account,
                     onAccountAction = onAction,
-                    onOpenAccount = { serviceTab = 2 },
+                    onOpenAccount = { serviceTab = 4 },
+                    onSelectTab = { serviceTab = it },
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
                 }

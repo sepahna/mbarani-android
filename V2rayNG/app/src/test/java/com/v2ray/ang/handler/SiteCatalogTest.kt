@@ -17,6 +17,33 @@ class SiteCatalogTest {
         assertTrue(SitePublicApi.products(group, "[]").plans.isEmpty())
     }
 
+    @Test fun sitePlanPresentationComesFromPublicApi() {
+        val catalog = SitePublicApi.products(
+            """[{"id":7,"name":"Category","badge":"Popular","is_active":1}]""",
+            """[{"id":9,"name":"P","description":"Short details","is_active":1,"category_id":7,"price":90,"original_price":120,"discount_title":"Weekend","volume_gb":"10","duration_days":30,"users_count":2,"in_stock":1}]""",
+        )
+        assertEquals("Popular", catalog.categoryBadges[7])
+        assertEquals("Short details", catalog.plans.single().description)
+        assertEquals(120L, catalog.plans.single().originalPrice)
+        assertEquals("Weekend", catalog.plans.single().discountTitle)
+    }
+
+    @Test fun homeShortcutsAreActiveAndInternalLinksStayLocal() {
+        val catalog = SitePublicApi.home("""{
+            "quick_sections":[{"id":"quick","title":"Quick","columns":4,"is_active":1,"items":[
+              {"id":"plans","title":"Plans","action":"link","href":"/plans","is_active":1},
+              {"id":"evil","title":"Bad","action":"link","href":"//evil.example/path","is_active":1},
+              {"id":"hidden","title":"Hidden","action":"link","href":"/hidden","is_active":0}
+            ]}],
+            "blog":[{"title":"Guide","link":"/plans","is_active":1},{"title":"Bad","link":"https://evil.example","is_active":1}],
+            "top_users_month":[{"title":"not parsed"}]
+        }""")
+        assertEquals(listOf("plans", "evil"), catalog.quickSections.single().items.map { it.id })
+        assertEquals("", catalog.quickSections.single().items.last().href)
+        assertTrue(catalog.articles.any { it.title == "Guide" })
+        assertFalse(catalog.articles.any { it.link.startsWith("https:") })
+    }
+
     @Test fun rejectInvalidCatalog() {
         val hidden = plan.replace(":7", ":8")
         assertTrue(SitePublicApi.products(group, "[$hidden]").plans.isEmpty())
@@ -39,6 +66,7 @@ class SiteCatalogTest {
         val data = runBlocking(Dispatchers.IO) { SitePublicApi.fetch() }
         println("Public counts ${data.categories.size} ${data.plans.size} ${data.notices.size} ${data.help.size} ${data.banners.count { it.bytes != null }}")
         assertTrue(data.plans.isNotEmpty() && data.help.isNotEmpty() && data.banners.isNotEmpty())
+        assertTrue(data.quickSections.isNotEmpty())
         assertFalse(data.incomplete)
     }
 }

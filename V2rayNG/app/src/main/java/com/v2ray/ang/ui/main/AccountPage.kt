@@ -118,6 +118,7 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
             }
             item { AccountEmailCard(page, state, onAction) }
             item { AccountMobileCard(page, state, onAction) }
+            item { SupportTickets(state, onAction) {} }
             }
             item {
                 Text(stringResource(R.string.account_plans), style = MaterialTheme.typography.titleLarge)

@@ -1,14 +1,33 @@
 <resources>
+    <string name="site_brand">بارانی</string>
+    <string name="site_domain">mbarani.ir</string>
+    <string name="site_settings">تنظیمات</string>
+    <string name="site_messages">پیام‌ها و پشتیبانی</string>
+    <string name="site_notifications">اعلان‌ها</string>
+    <string name="site_home">خانه</string>
+    <string name="site_plans">پلن‌ها</string>
+    <string name="site_quick_access">دسترسی سریع</string>
+    <string name="site_other_features">امکانات دیگر</string>
+    <string name="site_latest_articles">مطالب تازه</string>
+    <string name="site_home_faq">پرسش‌های متداول</string>
+    <string name="site_open_website">باز کردن سایت</string>
+    <string name="site_website_link_error">باز کردن این پیوند سایت ممکن نشد.</string>
+    <string name="site_compare_plans">مقایسه پلن‌ها</string>
+    <string name="site_compatible_apps">برنامه‌های سازگار</string>
+    <string name="site_plan_shortcut">مشاهده پلن‌ها</string>
+    <string name="site_order_shortcut">سفارش‌های شما</string>
+    <string name="site_account_shortcut">حساب شما</string>
     <string name="site_account_pending">دسترسی به حساب کاربری در این نسخه غیرفعال است.</string>
     <string name="site_failed">دریافت اطلاعات سایت ممکن نشد. دوباره تلاش کنید.</string>
     <string name="site_partial">بخشی از محتوای عمومی دریافت نشد.</string>
     <string name="site_refresh">به‌روزرسانی</string>
     <string name="site_all">همه</string>
-    <string name="site_read_only">قیمت‌های سایت نمایش داده می‌شوند. خرید غیرفعال است.</string>
+    <string name="site_read_only">قیمت، موجودی و تخفیف به‌روز از سرور Barani دریافت می‌شوند.</string>
     <string name="site_empty">در این دسته محصولی موجود نیست.</string>
     <string name="site_gb">%1$s گیگابایت</string>
     <string name="site_days">%1$d روز</string>
     <string name="site_users">تعداد کاربر: %1$d</string>
     <string name="site_price">%1$s تومان</string>
     <string name="site_unavailable">ناموجود</string>
+    <string name="site_old_price">قیمت پیشین %1$s تومان</string>
 </resources>

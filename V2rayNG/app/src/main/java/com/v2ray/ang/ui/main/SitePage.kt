@@ -5,18 +5,31 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.SiteCatalog
@@ -41,6 +54,7 @@ internal fun SitePage(
     account: AccountUi = AccountUi(),
     onAccountAction: (MainAction) -> Unit = {},
     onOpenAccount: () -> Unit = {},
+    onSelectTab: (Int) -> Unit = {},
 ) {
     val data = state.data
     var channelOpen by remember { mutableStateOf(false) }
@@ -49,77 +63,48 @@ internal fun SitePage(
     var linkError by remember { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<Int?>(null) }
     val category = selected?.takeIf { data?.categories?.containsKey(it) == true }
-    LaunchedEffect(tab) { if (tab != 2) onAction(ReadCatalog(false)) }
+    LaunchedEffect(tab) { onAction(ReadCatalog(false)) }
+    if (tab == 1) {
+        SiteHomePage(state, onAction, onSelectTab, modifier, onOpenChannel = { channelOpen = true })
+        return
+    }
     key(tab) {
         LazyColumn(modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                Text(stringResource(when (tab) {
-                    1 -> R.string.bridge_services
-                    2 -> R.string.bridge_account
-                    else -> R.string.bridge_support
-                }), style = MaterialTheme.typography.headlineSmall)
-                if (tab == 2) {
-                    Text(stringResource(R.string.site_account_pending))
-                } else {
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        TextButton(onClick = {
-                            channelOpen = true
-                        }) { Text(stringResource(R.string.a7_channel)) }
-                        if (tab == 3) TextButton(onClick = {
-                            linkError = runCatching { browser.openUri("https://mbarani.ir/tickets") }.isFailure
-                        }) { Text(stringResource(R.string.a7_web_ticket)) }
-                    }
-                    if (linkError) Text(stringResource(R.string.a7_browser_error))
-                    if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (state.failed || data?.incomplete == true) {
-                        Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_partial),
-                            color = MaterialTheme.colorScheme.error)
-                    }
+                Text(stringResource(R.string.site_plans), style = MaterialTheme.typography.headlineSmall)
+                if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (state.failed || data?.incomplete == true) {
+                    Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_partial),
+                        color = MaterialTheme.colorScheme.error)
+                }
+                if (linkError) Text(stringResource(R.string.site_website_link_error), color = MaterialTheme.colorScheme.error)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = { channelOpen = true }) { Text(stringResource(R.string.a7_channel)) }
+                    TextButton(onClick = {
+                        linkError = runCatching { browser.openUri("https://mbarani.ir/plans#compare") }.isFailure
+                    }) { Text(stringResource(R.string.site_compare_plans)) }
+                    TextButton(onClick = {
+                        linkError = runCatching { browser.openUri("https://mbarani.ir/#apps") }.isFailure
+                    }) { Text(stringResource(R.string.site_compatible_apps)) }
                     TextButton(onClick = { onAction(ReadCatalog(true)) }, enabled = !state.loading) {
                         Text(stringResource(R.string.site_refresh))
                     }
                 }
             }
-            if (tab == 2) return@LazyColumn
-            if (tab == 3) {
-                item { SupportTickets(account, onAccountAction, onOpenAccount) }
-                item { Text(stringResource(R.string.site_help_title), style = MaterialTheme.typography.titleLarge) }
-                if (data == null) {
-                    item { Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_loading_help)) }
-                } else {
-                    items(data.help) { text ->
-                        OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { SiteCopy(text) } }
-                    }
-                }
-                return@LazyColumn
-            }
             if (data == null) return@LazyColumn
-            if (data.banners.isNotEmpty()) item {
-                val pager = rememberPagerState { data.banners.size }
-                Card(Modifier.fillMaxWidth()) {
-                    HorizontalPager(state = pager, key = { data.banners[it].path }) { index ->
-                        val banner = data.banners[index]
-                        Column(Modifier.fillMaxWidth()) {
-                            banner.bytes?.let {
-                                AsyncImage(it, banner.caption.title.ifBlank { "mbarani.ir" },
-                                    Modifier.fillMaxWidth().height(160.dp))
-                            }
-                            Column(Modifier.padding(12.dp)) {
-                                SiteCopy(banner.caption)
-                                Text("${index + 1} / ${data.banners.size}", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
-            }
-            items(data.notices) { notice ->
+            items(data.notices, key = { it.title + it.body }) { notice ->
                 ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { SiteCopy(notice) } }
             }
             item {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(category == null, { selected = null }, { Text(stringResource(R.string.site_all)) })
                     data.categories.forEach { (id, name) ->
-                        key(id) { FilterChip(category == id, { selected = id }, { Text(name) }) }
+                        key(id) {
+                            val badge = data.categoryBadges[id]
+                            FilterChip(category == id, { selected = id }, {
+                                Text(if (badge.isNullOrBlank()) name else "$name · $badge")
+                            })
+                        }
                     }
                 }
                 Text(stringResource(R.string.site_read_only), style = MaterialTheme.typography.bodySmall)
@@ -130,10 +115,21 @@ internal fun SitePage(
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(data.categories.getValue(plan.category), style = MaterialTheme.typography.labelMedium)
+                        data.categoryBadges[plan.category]?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
                         Text(plan.name, style = MaterialTheme.typography.titleMedium)
+                        if (plan.description.isNotBlank()) Text(plan.description, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (plan.volume != "0") Text(stringResource(R.string.site_gb, plan.volume))
                         if (plan.days > 0) Text(stringResource(R.string.site_days, plan.days))
                         if (plan.devices > 0) Text(stringResource(R.string.site_users, plan.devices))
+                        if (plan.discountTitle.isNotBlank()) Text(plan.discountTitle, color = MaterialTheme.colorScheme.tertiary,
+                            style = MaterialTheme.typography.labelMedium)
+                        plan.originalPrice?.takeIf { it > plan.price }?.let {
+                            Text(stringResource(R.string.site_old_price, NumberFormat.getIntegerInstance().format(it)),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(plan.price)),
                             style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         if (!plan.available) Text(stringResource(R.string.site_unavailable))
@@ -146,7 +142,184 @@ internal fun SitePage(
 }
 
 @Composable
-private fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, onOpenAccount: () -> Unit) {
+private fun SiteHomePage(
+    state: CatalogState,
+    onAction: (MainAction) -> Unit,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier,
+    onOpenChannel: () -> Unit,
+) {
+    val data = state.data
+    val browser = LocalUriHandler.current
+    var linkError by remember { mutableStateOf(false) }
+    var expandedFaq by rememberSaveable { mutableStateOf<String?>(null) }
+    fun open(item: com.v2ray.ang.handler.SiteQuickAccess) {
+        when (item.id.lowercase()) {
+            "plans" -> onSelectTab(2)
+            "orders" -> onSelectTab(3)
+            "account", "wallet", "tickets" -> onSelectTab(4)
+            "channel" -> onOpenChannel()
+            else -> {
+                val url = when (item.action) {
+                    "iframe" -> item.iframeUrl.takeIf {
+                        it == "https://uptime.baranix.ir/status/all"
+                    }
+                    "link" -> item.href.takeIf { it.startsWith("/") && !it.startsWith("//") }
+                        ?.let { "https://mbarani.ir$it" }
+                    else -> null
+                }
+                linkError = url == null || runCatching { browser.openUri(url) }.isFailure
+            }
+        }
+    }
+    LazyColumn(modifier.imePadding(), contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column {
+                    Text(stringResource(R.string.site_domain), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.site_home), style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(onClick = { onAction(ReadCatalog(true)) }, enabled = !state.loading) {
+                    Text(stringResource(R.string.site_refresh))
+                }
+            }
+            if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.failed || data?.incomplete == true) {
+                Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_partial),
+                    color = MaterialTheme.colorScheme.error)
+            }
+            if (linkError) Text(stringResource(R.string.site_website_link_error), color = MaterialTheme.colorScheme.error)
+        }
+        if (data == null) {
+            item { Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_loading_help)) }
+            return@LazyColumn
+        }
+        if (data.banners.isNotEmpty()) item {
+            val pager = rememberPagerState { data.banners.size }
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column {
+                    HorizontalPager(state = pager, key = { data.banners[it].path }) { index ->
+                        val banner = data.banners[index]
+                        Column(Modifier.fillMaxWidth()) {
+                            banner.bytes?.let {
+                                AsyncImage(it, banner.caption.title.ifBlank { stringResource(R.string.site_domain) },
+                                    Modifier.fillMaxWidth().height(164.dp))
+                            }
+                            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                SiteCopy(banner.caption)
+                                SitePrimaryButton(stringResource(R.string.site_plan_shortcut), Modifier.fillMaxWidth()) {
+                                    onSelectTab(2)
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center) {
+                        repeat(data.banners.size) { index ->
+                            Box(Modifier.padding(horizontal = 3.dp).size(if (pager.currentPage == index) 16.dp else 6.dp, 6.dp)
+                                .clip(RoundedCornerShape(50)).background(if (pager.currentPage == index)
+                                    MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant))
+                        }
+                    }
+                }
+            }
+        }
+        items(data.notices, key = { "notice:${it.title}:${it.body}" }) { notice ->
+            ElevatedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { SiteCopy(notice) } }
+        }
+        data.quickSections.forEach { section ->
+            item(key = "section:${section.id}") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(section.title, style = MaterialTheme.typography.titleLarge)
+                    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 375)
+                        minOf(section.columns, 3) else section.columns
+                    section.items.chunked(columns).forEach { rowItems ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowItems.forEach { item ->
+                                key(item.id) { SiteQuickCard(item, Modifier.weight(1f)) { open(item) } }
+                            }
+                            repeat((columns - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        }
+        if (data.articles.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.site_latest_articles), style = MaterialTheme.typography.titleLarge)
+                data.articles.take(6).forEach { article ->
+                    OutlinedCard(Modifier.fillMaxWidth().clickable {
+                        linkError = runCatching { browser.openUri("https://mbarani.ir${article.link}") }.isFailure
+                    }) {
+                        Text(article.title, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+        if (data.help.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.site_home_faq), style = MaterialTheme.typography.titleLarge)
+                data.help.forEach { faq ->
+                    val id = faq.title + "|" + faq.body
+                    OutlinedCard(Modifier.fillMaxWidth().clickable {
+                        expandedFaq = if (expandedFaq == id) null else id
+                    }) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(faq.title, style = MaterialTheme.typography.titleSmall)
+                            if (expandedFaq == id && faq.body.isNotBlank()) Text(faq.body,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SiteQuickCard(item: com.v2ray.ang.handler.SiteQuickAccess, modifier: Modifier, onClick: () -> Unit) {
+    val tint = item.color.takeIf { it.matches(Regex("#[0-9a-fA-F]{6}")) }
+        ?.let { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+        ?: MaterialTheme.colorScheme.primary
+    val icon = when (item.icon.lowercase()) {
+        "package" -> R.drawable.ic_description_24dp
+        "message-circle" -> R.drawable.ic_ticket_24dp
+        "phone" -> R.drawable.ic_feedback_24dp
+        "video" -> R.drawable.ic_video_24dp
+        "book-open" -> R.drawable.ic_description_24dp
+        "megaphone" -> R.drawable.ic_channel_24dp
+        "wallet" -> R.drawable.ic_description_24dp
+        "link" -> R.drawable.ic_share_24dp
+        "ify:solar:gamepad-bold-duotone" -> R.drawable.ic_drawer_game
+        "ify:solar:dollar-broken" -> R.drawable.ic_cart_24dp
+        "ify:solar:server-broken" -> R.drawable.ic_gauge_24dp
+        "ify:line-md:downloading" -> R.drawable.ic_cloud_download_24dp
+        else -> R.drawable.ic_cart_24dp
+    }
+    OutlinedCard(modifier.clickable(role = Role.Button, onClick = onClick)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(8.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            }
+            Text(item.title, maxLines = 2, style = MaterialTheme.typography.labelSmall,
+                lineHeight = 14.sp, fontWeight = FontWeight.Medium)
+            if (item.subtitle.isNotBlank()) Text(item.subtitle, maxLines = 2,
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 12.sp)
+            if (item.badge.isNotBlank()) Text(item.badge, maxLines = 1,
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+        }
+    }
+}
+
+@Composable
+internal fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, onOpenAccount: () -> Unit) {
     val page = state.page
     var subject by remember(state.generation) { mutableStateOf("") }
     var newMessage by remember(state.generation) { mutableStateOf("") }

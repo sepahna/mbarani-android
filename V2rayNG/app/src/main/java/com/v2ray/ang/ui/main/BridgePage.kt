@@ -2,7 +2,10 @@ package com.v2ray.ang.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -11,8 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.BridgeResult
@@ -29,15 +39,48 @@ import java.util.Date
 
 @Composable
 internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
-    val labels = listOf(0 to R.string.bridge_vpn, 1 to R.string.bridge_services, 4 to R.string.account_history, 2 to R.string.bridge_account, 3 to R.string.bridge_support)
-    NavigationBar {
-        labels.forEach { (index, label) ->
-            NavigationBarItem(
-                selected = selected == index,
-                onClick = { select(index) },
-                icon = { Text(listOf("◈", "▦", "◎", "☏", "\u2637")[index]) },
-                label = { Text(stringResource(label), maxLines = 1) },
-            )
+    val items = listOf(
+        Triple(0, R.string.bridge_vpn, R.drawable.ic_power_24dp),
+        Triple(1, R.string.site_home, R.drawable.ic_home_24dp),
+        Triple(2, R.string.site_plans, R.drawable.ic_cart_24dp),
+        Triple(3, R.string.account_history, R.drawable.ic_description_24dp),
+        Triple(4, R.string.bridge_account, R.drawable.ic_account_24dp),
+    )
+    Box(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .navigationBarsPadding()
+    ) {
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEach { (index, label, icon) ->
+                val title = stringResource(label)
+                val active = selected == index
+                Column(
+                    Modifier.weight(1f).heightIn(min = 56.dp)
+                        .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            RoundedCornerShape(18.dp))
+                        .semantics {
+                            contentDescription = title
+                            role = Role.Tab
+                            selected = active
+                        }
+                        .clickable { select(index) }
+                        .padding(horizontal = 2.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(painterResource(icon), contentDescription = null,
+                        tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp))
+                    Text(title, maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
     BackHandler(selected != 0) { select(0) }
