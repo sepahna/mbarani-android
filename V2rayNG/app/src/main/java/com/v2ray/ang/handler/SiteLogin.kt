@@ -89,8 +89,8 @@ internal object AccountMapping {
 }
 
 
-internal class Charge(val amount: Long, val status: String, val date: String)
-internal class WalletHistory(val balance: Long, val charges: List<Charge>)
+internal class WalletEntry(val id: Long, val isOrder: Boolean, val amount: Long, val status: String, val date: String)
+internal class WalletHistory(val balance: Long, val entries: List<WalletEntry>)
 internal class PriceQuote(val plan: Int, val code: String, val amount: Long)
 internal class CheckoutRequest(val id: String, val plan: Int, val wallet: Boolean,
     val coupon: String, val note: String, val receipt: Uri?)
@@ -335,10 +335,19 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
 
     fun walletHistory(): WalletHistory {
         val data = call("wallet", authenticated = true).asJsonObject
-        return WalletHistory(data["balance"].asLong, data.getAsJsonArray("charges").take(50).map {
+        val combined = data.has("activity")
+        val rows = data.getAsJsonArray(if (combined) "activity" else "charges")
+        val entries = rows.take(50).map {
             val row = it.asJsonObject
-            Charge(row["amount"].asLong, row["status"].asString.take(24), row["created_at"].asString.take(10))
-        })
+            val kind = if (combined) row["kind"].asString else "charge"
+            require(kind == "order" || kind == "charge")
+            val id = row["id"].asLong
+            require(id > 0)
+            WalletEntry(id, kind == "order", row["amount"].asLong, row["status"].asString.take(24),
+                row["created_at"]?.takeIf { date -> date.isJsonPrimitive }?.asString.orEmpty().take(10))
+        }
+        require(entries.distinctBy { it.isOrder to it.id }.size == entries.size)
+        return WalletHistory(data["balance"].asLong, entries)
     }
 
     fun saveName(name: String) {

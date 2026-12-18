@@ -21,7 +21,7 @@
     <string name="a8_done">Close preview</string>
     <string name="a8_name">Display name</string>
     <string name="a8_save">Save name</string>
-    <string name="a8_history">Wallet charges</string>
+    <string name="a8_history">Recent wallet activity</string>
     <string name="a8_check_orders">Check order history before retrying.</string>
     <string name="a8_created">Order #%1$d registered</string>
     <string name="a8_validate">Check discount</string>
@@ -31,4 +31,6 @@
     <string name="a8_confirm">Download and store order #%1$d on this device? The subscription will remain after sign-out.</string>
     <string name="a8_imported">Subscription imported</string>
     <string name="a8_order_changed">Order status changed. Check your orders.</string>
+    <string name="a8_wallet_order">Wallet order #%1$d</string>
+    <string name="a8_wallet_charge">Top-up request #%1$d</string>
 </resources>

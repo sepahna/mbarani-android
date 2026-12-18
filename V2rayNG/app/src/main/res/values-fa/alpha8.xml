@@ -21,7 +21,7 @@
     <string name="a8_done">بستن پیش‌نمایش</string>
     <string name="a8_name">نام نمایشی</string>
     <string name="a8_save">ذخیره نام</string>
-    <string name="a8_history">سوابق شارژ کیف پول</string>
+    <string name="a8_history">فعالیت‌های اخیر کیف پول</string>
     <string name="a8_check_orders">پیش از تلاش مجدد، سوابق سفارش‌ها را بررسی کنید.</string>
     <string name="a8_created">سفارش شمارهٔ %1$d ثبت شد</string>
     <string name="a8_validate">بررسی تخفیف</string>
@@ -31,4 +31,6 @@
     <string name="a8_confirm">اشتراک شمارهٔ %1$d روی این دستگاه دریافت و ذخیره شود؟ اشتراک بعد از خروج از حساب باقی می‌ماند.</string>
     <string name="a8_imported">اشتراک اضافه شد</string>
     <string name="a8_order_changed">وضعیت سفارش تغییر کرد. سفارش‌ها را بررسی کنید.</string>
+    <string name="a8_wallet_order">سفارش کیف پول شمارهٔ %1$d</string>
+    <string name="a8_wallet_charge">درخواست شارژ شمارهٔ %1$d</string>
 </resources>

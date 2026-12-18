@@ -96,16 +96,21 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                 OutlinedButton(enabled = !state.busy, onClick = { onAction(AccountAction.Wallet) }) {
                     Text(stringResource(R.string.a8_history))
                 }
-                state.history?.let { history ->
-                    Text(stringResource(R.string.a8_balance, NumberFormat.getIntegerInstance().format(history.balance)))
-                    if (history.charges.isEmpty()) Text(stringResource(R.string.site_empty))
-                    history.charges.forEach { charge ->
-                        Text(charge.date + " · " + orderLabel(charge.status) + " · " +
-                            stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(charge.amount)))
+            }
+            state.history?.let { history ->
+                if (history.entries.isEmpty()) item { Text(stringResource(R.string.site_empty)) }
+                items(history.entries, key = { "wallet-${it.isOrder}-${it.id}" }) { entry ->
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(stringResource(if (entry.isOrder) R.string.a8_wallet_order else R.string.a8_wallet_charge,
+                                entry.id), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(entry.amount)))
+                            Text(listOf(entry.date, orderLabel(entry.status)).filter { it.isNotBlank() }.joinToString(" · "))
+                        }
                     }
                 }
             }
-            page.wallet?.let { balance ->
+            (state.history?.balance ?: page.wallet)?.let { balance ->
                 item {
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
