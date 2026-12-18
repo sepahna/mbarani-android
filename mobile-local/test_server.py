@@ -8,6 +8,7 @@ class Contract(unittest.TestCase):
         self.now = 0
         s.clock = lambda: self.now
         s.sessions.clear()
+        s.fixture_events.clear()
         s.attempts.clear()
         self.c = TestClient(s.app, base_url="http://testserver"+s.prefix+"/")
 
@@ -44,9 +45,57 @@ class Contract(unittest.TestCase):
         with self.assertRaises(ValueError):
             s.approve_test_transfer(order["id"])
         issued = self.get(account, path).json()
+        events = self.get(account, "orders/events").json()["items"]
+        self.assertEqual([e["status"] for e in events], ["awaiting_receipt", "pending", "issued"])
+        self.assertEqual(self.get(account, "orders/events?after=2").json()["items"], [events[-1]])
+        self.assertEqual(events[-1]["kind"], "order.ready")
+        self.assertNotIn("subscription", events[-1])
+        self.assertEqual(self.get(other, "orders/events").json()["items"], [])
         self.assertTrue(issued["subscription"].startswith("https://fixture.invalid/sub/"))
         self.assertEqual(submit(request_id="renewal-01", renewal=order["id"]).status_code, 200)
         self.assertEqual(len(s.checkouts), 2)
+
+    def test_wallet_and_renewal(self):
+        s.checkouts.clear()
+        s.fixture_balances.clear()
+        self.addCleanup(s.fixture_balances.clear)
+        self.addCleanup(s.checkouts.clear)
+        first, second = self.login(), self.login("SECOND")
+        plan = self.c.get("plans").json()["items"][0]
+        price = plan["amount"] * 9 // 10
+
+        def pay(account=first, **changes):
+            data = dict(request_id="wallet-001", payment="wallet", coupon="TEST10", plan_id=plan["id"])
+            return self.c.post("checkout", headers={"Authorization": "Bearer " + account["access_token"]},
+                               json={**data, **changes})
+
+        self.assertEqual(pay().status_code, 409)
+        self.assertFalse(s.checkouts)
+        s.fixture_balances["FIRST"] = price * 2
+        order = pay().json()
+        self.assertEqual(order["remaining"], price)
+        self.assertEqual(order["status"], "issued")
+        self.assertEqual(pay().json(), order)
+        self.assertEqual(pay(payment="card").status_code, 409)
+        self.assertEqual(pay(second, renewal=order["id"]).status_code, 404)
+        self.assertEqual(pay(second).status_code, 409)
+        self.assertEqual(self.c.post("checkout/" + order["id"] + "/receipt",
+            headers={"Authorization": "Bearer " + first["access_token"]},
+            content=b"fixture-transfer-confirmation").status_code, 409)
+        renewed = pay(request_id="wallet-002", renewal=order["id"]).json()
+        self.assertEqual(renewed["remaining"], 0)
+        self.assertEqual(pay(request_id="wallet-003").status_code, 409)
+        self.assertEqual(s.fixture_balances["FIRST"], 0)
+
+        ledger = self.get(first, "wallet").json()
+        self.assertEqual(ledger["balance"], 0)
+        self.assertEqual([row["remaining"] for row in ledger["entries"]], [0, price])
+        self.assertEqual(self.get(second, "wallet").json()["entries"], [])
+
+    def test_private_feeds(self):
+        for path in ("orders/events", "wallet"):
+            self.assertEqual(self.c.get(path).status_code, 401)
+        self.assertEqual(self.get(self.login(), "orders/events?after=-1").status_code, 422)
 
     def test_public(self):
         for path in ["plans","plan-categories","banners","announcements"]:

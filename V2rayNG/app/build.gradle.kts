@@ -16,7 +16,7 @@ android {
         val alphaVersionCode = providers.gradleProperty("baraniAlphaVersionCode")
             .orNull
             ?.toIntOrNull()
-            ?: 805
+            ?: 806
         require(alphaVersionCode >= 794) { "Alpha version code must preserve Alpha 3 upgrade order" }
         versionCode = alphaVersionCode
         versionName = "2.4.0-alpha8"

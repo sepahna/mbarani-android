@@ -27,17 +27,27 @@ internal fun ChannelDialog(close: () -> Unit) {
     var posts by remember { mutableStateOf<List<SitePublicApi.Post>?>(null) }
     var failed by remember { mutableStateOf(false) }
     val browser = LocalUriHandler.current
-    LaunchedEffect(Unit) {
+    var refresh by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(refresh) {
         val result = withContext(Dispatchers.IO) { runCatching { SitePublicApi.channel() } }
-        posts = result.getOrNull()
+        result.onSuccess { posts = it }
+        loading = false
         failed = result.isFailure
     }
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.a7_channel)) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    TextButton(enabled = !loading, onClick = {
+                        loading = true
+                        failed = false
+                        refresh++
+                    }) { Text(stringResource(R.string.site_refresh)) }
+                }
+                if (loading) item { LinearProgressIndicator() }
                 if (failed) item { Text(stringResource(R.string.site_failed)) }
-                else if (posts == null) item { LinearProgressIndicator() }
-                else if (posts.isNullOrEmpty()) item { Text(stringResource(R.string.site_empty)) }
+                if (!loading && !failed && posts.isNullOrEmpty()) item { Text(stringResource(R.string.site_empty)) }
                 items(posts.orEmpty()) { post ->
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
@@ -65,7 +75,7 @@ internal fun ChannelDialog(close: () -> Unit) {
 
 @Composable
 internal fun CheckoutDraft(plan: SitePlan, page: PersonalPage?) {
-    var open by remember { mutableStateOf(false) }
+    var open by remember(plan.id, page) { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }) { Text(stringResource(R.string.a8_checkout)) }
     if (!open) return
     var coupon by remember { mutableStateOf("") }
@@ -93,9 +103,20 @@ internal fun CheckoutDraft(plan: SitePlan, page: PersonalPage?) {
                 FilterChip(!wallet, { wallet = false }, { Text(stringResource(R.string.a8_card)) })
                 FilterChip(wallet, { wallet = true }, { Text(stringResource(R.string.a8_wallet)) })
             }
+            if (coupon.isNotBlank()) Text(stringResource(R.string.a8_unverified))
             if (wallet) {
-                page?.wallet?.let { Text(stringResource(R.string.site_price,
-                    java.text.NumberFormat.getIntegerInstance().format(it))) }
+                val balance = page?.wallet
+                if (balance == null || balance < 0 || plan.price < 0) {
+                    Text(stringResource(R.string.a8_unknown_balance))
+                } else {
+                    val format = java.text.NumberFormat.getIntegerInstance()
+                    Text(stringResource(R.string.a8_balance, format.format(balance)))
+                    val difference = balance - plan.price
+                    Text(stringResource(
+                        if (difference < 0) R.string.a8_short else R.string.a8_remaining,
+                        format.format(kotlin.math.abs(difference))
+                    ))
+                }
             } else {
                 OutlinedTextField(reference, { reference = it.take(128) }, singleLine = true,
                     label = { Text(stringResource(R.string.a8_reference)) })
@@ -107,8 +128,6 @@ internal fun CheckoutDraft(plan: SitePlan, page: PersonalPage?) {
             }
         }
     }, confirmButton = {
-        Button(onClick = {}, enabled = false) {
-            Text(stringResource(if (wallet) R.string.a8_wallet else R.string.a8_send))
-        }
-    }, dismissButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) } })
+        TextButton(onClick = close) { Text(stringResource(R.string.a8_done)) }
+    })
 }

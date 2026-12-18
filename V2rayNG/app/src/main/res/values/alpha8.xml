@@ -13,4 +13,10 @@
     <string name="a8_media">Open media</string>
     <string name="a8_send">Send receipt</string>
     <string name="a8_full">View full channel</string>
+    <string name="a8_unverified">Discount unverified and excluded from this estimate.</string>
+    <string name="a8_unknown_balance">Balance unavailable</string>
+    <string name="a8_balance">Current balance %1$s toman</string>
+    <string name="a8_short">Shortfall at list price %1$s toman</string>
+    <string name="a8_remaining">Estimated balance at list price %1$s toman</string>
+    <string name="a8_done">Close preview</string>
 </resources>

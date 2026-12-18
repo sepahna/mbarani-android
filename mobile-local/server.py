@@ -229,9 +229,32 @@ class Checkout(BaseModel):
     plan_id: str
     coupon: Literal["", "TEST10"] = ""
     renewal: str | None = None
+    payment: Literal["card", "wallet"] = "card"
 
 
 checkouts = {}
+fixture_balances = {}
+fixture_events = {}
+
+
+def record_change(user, order):
+    events = fixture_events.setdefault(user, [])
+    events.append(dict(cursor=len(events) + 1, order_id=order["id"], status=order["status"],
+                       kind="order.ready" if order["status"] == "issued" else "orders.changed"))
+
+
+@app.get(prefix + "/orders/events")
+async def order_events(after: int = Query(0, ge=0), user=Depends(owner)):
+    events = fixture_events.get(user, [])
+    return dict(items=events[after:after + 50])
+
+
+@app.get(prefix + "/wallet")
+async def wallet(user=Depends(owner)):
+    entries = [dict(order_id=oid, debit=row["order"]["amount"], remaining=row["order"]["remaining"])
+               for oid, row in reversed(checkouts.items())
+               if row["owner"] == user and row["input"].payment == "wallet"]
+    return dict(balance=fixture_balances.get(user, 0), entries=entries)
 
 
 def owned_order(user, order_id):
@@ -253,11 +276,20 @@ async def checkout(data: Checkout, user=Depends(owner)):
     plan = next((p for p in content.plans if p.id == data.plan_id), None)
     if not plan:
         raise HTTPException(422)
-    if data.renewal and owned_order(user, data.renewal)["order"]["status"] != "issued":
+    if data.renewal is not None and owned_order(user, data.renewal)["order"]["status"] != "issued":
         raise HTTPException(409)
     amount = plan.amount * (90 if data.coupon else 100) // 100
     order = dict(id=key, amount=amount, status="awaiting_receipt")
+    # No await between balance check, debit and idempotency record.
+    if data.payment == "wallet":
+        balance = fixture_balances.get(user, 0)
+        if amount <= 0 or balance < amount:
+            raise HTTPException(409)
+        fixture_balances[user] = balance - amount
+        order.update(status="issued", subscription="https://fixture.invalid/sub/" + key,
+                     remaining=balance - amount)
     checkouts[key] = dict(owner=user, input=data, order=order)
+    record_change(user, order)
     return order
 
 
@@ -266,9 +298,13 @@ async def submit_receipt(oid: str, request: Request, user=Depends(owner)):
     data = await request.body()
     if data != b"fixture-transfer-confirmation":
         raise HTTPException(422)
-    order = owned_order(user, oid)["order"]
+    row = owned_order(user, oid)
+    if row["input"].payment != "card":
+        raise HTTPException(409)
+    order = row["order"]
     if order["status"] == "awaiting_receipt":
         order["status"] = "pending"
+        record_change(user, order)
     return order
 
 
@@ -277,6 +313,7 @@ def approve_test_transfer(oid):
     if order["status"] != "pending":
         raise ValueError("Missing pending transfer")
     order.update(status="issued", subscription="https://fixture.invalid/sub/" + oid)
+    record_change(checkouts[oid]["owner"], order)
 
 
 @app.get(prefix + "/checkout/{oid}")
