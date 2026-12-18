@@ -129,7 +129,7 @@ object HttpUtil {
                 return response.body?.string()
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to get URL content", e)
+            LogUtil.e(AppConfig.TAG, "Failed to get URL content")
         }
         return null
     }
@@ -172,7 +172,6 @@ object HttpUtil {
 
             val headersMap = JsonUtil.parseHeadersToMap(request.requestHeaders)
             for ((key, value) in headersMap) {
-                LogUtil.d(AppConfig.TAG, "Adding custom header: $key = $value")
                 try {
                     requestBuilder.header(key, value)
                 } catch (_: IllegalArgumentException) {

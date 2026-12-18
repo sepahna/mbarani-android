@@ -52,14 +52,6 @@ internal fun AccountPrivacy(onAction: (MainAction) -> Unit) {
 @Composable
 private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, modifier: Modifier, contentPadding: PaddingValues, ordersOnly: Boolean) {
     val page = state.page
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val waiting = ordersOnly && page?.orders?.any { it.waitingForService } == true
-    LaunchedEffect(waiting, lifecycle, state.generation) {
-        while (waiting) {
-            kotlinx.coroutines.delay(30_000)
-            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) onAction(AccountAction.PollOrders)
-        }
-    }
     key(state.generation, page != null) {
         LazyColumn(modifier.padding(contentPadding).consumeWindowInsets(contentPadding).imePadding(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -93,6 +85,26 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                 return@LazyColumn
             }
             if (!ordersOnly) {
+            if (state.features.commerce) item {
+                var name by remember(page.name) { mutableStateOf(page.name) }
+                OutlinedTextField(name, { name = it.take(80) }, singleLine = true,
+                    label = { Text(stringResource(R.string.a8_name)) })
+                TextButton(enabled = !state.busy && name.trim().length >= 2 && name.trim() != page.name,
+                    onClick = { onAction(AccountAction.Rename(name.trim())) }) {
+                    Text(stringResource(R.string.a8_save))
+                }
+                OutlinedButton(enabled = !state.busy, onClick = { onAction(AccountAction.Wallet) }) {
+                    Text(stringResource(R.string.a8_history))
+                }
+                state.history?.let { history ->
+                    Text(stringResource(R.string.a8_balance, NumberFormat.getIntegerInstance().format(history.balance)))
+                    if (history.charges.isEmpty()) Text(stringResource(R.string.site_empty))
+                    history.charges.forEach { charge ->
+                        Text(charge.date + " · " + orderLabel(charge.status) + " · " +
+                            stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(charge.amount)))
+                    }
+                }
+            }
             page.wallet?.let { balance ->
                 item {
                     OutlinedCard(Modifier.fillMaxWidth()) {
@@ -116,6 +128,22 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
             val subscriptions = page.orders.filter { it.status == "approved" && it.issued }
             if (subscriptions.isEmpty()) item { Text(stringResource(R.string.account_no_plans)) }
             items(subscriptions, key = { "s${it.id}" }) { order ->
+                if (state.features.commerce && !order.disabled) {
+                    var confirm by remember(order.id) { mutableStateOf(false) }
+                    OutlinedButton(enabled = !state.busy, onClick = { confirm = true }) {
+                        Text(stringResource(R.string.a8_import, order.id))
+                    }
+                    if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+                        text = { Text(stringResource(R.string.a8_confirm, order.id)) },
+                        confirmButton = {
+                            Button(onClick = {
+                                confirm = false
+                                onAction(AccountAction.ImportOrder(order.id))
+                            }) { Text(stringResource(android.R.string.ok)) }
+                        }, dismissButton = {
+                            TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) }
+                        })
+                }
                 SubscriptionCard(order, state.meters[order.id], state.busy) { onAction(AccountAction.Usage(order.id)) }
             }
             if (!ordersOnly) return@LazyColumn

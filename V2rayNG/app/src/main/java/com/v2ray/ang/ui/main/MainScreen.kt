@@ -47,6 +47,31 @@ fun MainScreen(
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
+    val session by mainViewModel.account.collectAsStateWithLifecycle()
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val notices = remember(session.generation, session.page != null) { androidx.compose.material3.SnackbarHostState() }
+    val changed = stringResource(R.string.a8_order_changed)
+    val orders = session.page?.orders
+    val waiting = orders?.any { it.waitingForService } == true ||
+        (session.orderNumber != null && orders?.none { it.id == session.orderNumber } == true)
+    val dispatch by rememberUpdatedState(onAction)
+    LaunchedEffect(waiting, lifecycle, session.generation) {
+        while (waiting) {
+            kotlinx.coroutines.delay(30_000)
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                dispatch(AccountAction.PollOrders)
+            }
+        }
+    }
+    var previous by remember(session.generation, session.page != null) {
+        mutableStateOf(emptyMap<Long, String>())
+    }
+    LaunchedEffect(orders, session.generation) {
+        val next = orders.orEmpty().associate { it.id to "${it.status}:${it.issued}:${it.disabled}" }
+        val notify = next.any { (id, value) -> previous.containsKey(id) && previous[id] != value }
+        previous = next
+        if (notify) notices.showSnackbar(changed)
+    }
     var serviceTab by rememberSaveable { mutableStateOf(0) }
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
@@ -227,6 +252,7 @@ fun MainScreen(
         }
     ) {
         Scaffold(
+            snackbarHost = { androidx.compose.material3.SnackbarHost(notices) },
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
                 MainTopBar(

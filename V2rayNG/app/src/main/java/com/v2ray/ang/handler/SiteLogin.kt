@@ -89,8 +89,15 @@ internal object AccountMapping {
 }
 
 
+internal class Charge(val amount: Long, val status: String, val date: String)
+internal class WalletHistory(val balance: Long, val charges: List<Charge>)
+internal class PriceQuote(val plan: Int, val code: String, val amount: Long)
+internal class CheckoutRequest(val id: String, val plan: Int, val wallet: Boolean,
+    val coupon: String, val note: String, val receipt: Uri?)
+
 internal class Features(val register: Boolean = false, val reset: Boolean = false,
-    val emailReset: Boolean = false, val smsVerification: Boolean = false)
+    val emailReset: Boolean = false, val smsVerification: Boolean = false,
+    val commerce: Boolean = false, val checkout: Boolean = false)
 internal object AccountEmailRules {
     private val addressPattern = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
     fun valid(address: String) = address.length <= 190 && addressPattern.matches(address.trim())
@@ -156,7 +163,8 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
         val flags = call("features").asJsonObject
         val email = call("features", apiVersion = "alpha61").asJsonObject
         return Features(flags["register"].asBoolean, flags["reset"].asBoolean,
-            email["email"]?.asBoolean == true,email["sms"]?.asBoolean == true)
+            email["email"]?.asBoolean == true,email["sms"]?.asBoolean == true,
+            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true)
     }
 
     fun restore(): PersonalPage? {
@@ -295,6 +303,76 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
         }
     }
 
+    private fun attachment(uri: Uri): ByteArray {
+        require(uri.scheme == "content")
+        val bytes = resolver.openInputStream(uri)?.use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                require(total <= 5 * 1024 * 1024)
+                output.write(buffer,0,read)
+            }
+            output.toByteArray()
+        } ?: throw InvalidForm()
+        return bytes
+    }
+
+    fun delivery(id: Long): String {
+        require(id in eligible)
+        val result = call("orders/$id/delivery", authenticated = true).asJsonObject
+        require(result["id"].asLong == id)
+        val url = result["url"].asString
+        require(url.length in 10..4096 && url.none { it.isWhitespace() || it.isISOControl() })
+        val uri = java.net.URI(url)
+        require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
+            uri.fragment == null && uri.port in setOf(-1, 443))
+        return url
+    }
+
+    fun walletHistory(): WalletHistory {
+        val data = call("wallet", authenticated = true).asJsonObject
+        return WalletHistory(data["balance"].asLong, data.getAsJsonArray("charges").take(50).map {
+            val row = it.asJsonObject
+            Charge(row["amount"].asLong, row["status"].asString.take(24), row["created_at"].asString.take(10))
+        })
+    }
+
+    fun saveName(name: String) {
+        require(name.length in 2..80)
+        call("profile/name", JsonObject().apply { addProperty("name", name) }, authenticated = true)
+    }
+
+    fun quote(plan: Int, code: String): PriceQuote {
+        val result = call("coupons/check", JsonObject().apply {
+            addProperty("plan_id", plan)
+            addProperty("code", code)
+        }, authenticated = true).asJsonObject
+        return PriceQuote(plan, code, result["price_after"].asLong.also { require(it >= 0) })
+    }
+
+    fun checkout(order: CheckoutRequest): Long {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("request_id", order.id)
+            .addFormDataPart("plan_id", order.plan.toString())
+            .addFormDataPart("payment_method", if (order.wallet) "wallet" else "card")
+            .addFormDataPart("coupon_code", order.coupon)
+        if (!order.wallet) {
+            form.addFormDataPart("receipt_note", order.note)
+            order.receipt?.let { uri ->
+                require(uri.scheme == "content")
+                val mime = resolver.getType(uri)
+                if (mime != "image/png" && mime != "image/jpeg") throw InvalidForm()
+                form.addFormDataPart("receipt", "receipt", attachment(uri).toRequestBody(mime.toMediaType()))
+            }
+        }
+        return call("checkout", authenticated = true, requestBody = form.build())
+            .asJsonObject["id"].asLong.also { require(it > 0) }
+    }
+
     fun createTicket(subject: String, body: String) {
         require(subject.trim().length in 3..200 && body.trim().length in 2..4000)
         val fields = JsonObject().apply { addProperty("subject",subject.trim()); addProperty("body",body.trim()) }
@@ -314,19 +392,7 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
                 if (cursor.moveToFirst()) cursor.getString(0)?.substringAfterLast('/')?.take(120) else null
             }
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: "attachment"
-        val bytes = resolver.openInputStream(uri)?.use { input ->
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            var total = 0
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                total += read
-                require(total <= 5 * 1024 * 1024)
-                output.write(buffer,0,read)
-            }
-            output.toByteArray()
-        } ?: throw InvalidForm()
+        val bytes = attachment(uri)
         val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("body",body.trim())
             .addFormDataPart("file",name,bytes.toRequestBody(mime))

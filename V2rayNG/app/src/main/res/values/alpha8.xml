@@ -16,7 +16,19 @@
     <string name="a8_unverified">Discount unverified and excluded from this estimate.</string>
     <string name="a8_unknown_balance">Balance unavailable</string>
     <string name="a8_balance">Current balance %1$s toman</string>
-    <string name="a8_short">Shortfall at list price %1$s toman</string>
-    <string name="a8_remaining">Estimated balance at list price %1$s toman</string>
+    <string name="a8_short">Shortfall at displayed price %1$s toman</string>
+    <string name="a8_remaining">Estimated balance at displayed price %1$s toman</string>
     <string name="a8_done">Close preview</string>
+    <string name="a8_name">Display name</string>
+    <string name="a8_save">Save name</string>
+    <string name="a8_history">Wallet charges</string>
+    <string name="a8_check_orders">Check order history before retrying.</string>
+    <string name="a8_created">Order #%1$d registered</string>
+    <string name="a8_validate">Check discount</string>
+    <string name="a8_submit_order">Place order</string>
+    <string name="a8_preview">Preview only. This order cannot be submitted.</string>
+    <string name="a8_import">Import order #%1$d</string>
+    <string name="a8_confirm">Download and store order #%1$d on this device? The subscription will remain after sign-out.</string>
+    <string name="a8_imported">Subscription imported</string>
+    <string name="a8_order_changed">Order status changed. Check your orders.</string>
 </resources>

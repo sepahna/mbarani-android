@@ -137,7 +137,7 @@ internal fun SitePage(
                         Text(stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(plan.price)),
                             style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                         if (!plan.available) Text(stringResource(R.string.site_unavailable))
-                        else CheckoutDraft(plan, account.page)
+                        else CheckoutDraft(plan, account, onAccountAction)
                     }
                 }
             }
@@ -159,7 +159,10 @@ private fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, onO
                 Text(remember(bytes) { bytes.decodeToString(0, minOf(65536, bytes.size)) },
                     Modifier.verticalScroll(rememberScrollState()))
             } else {
-                AsyncImage(bytes, name, Modifier.fillMaxWidth().height(300.dp))
+                var failed by remember(bytes) { mutableStateOf(false) }
+                if (failed) Text(stringResource(R.string.site_failed))
+                else AsyncImage(bytes, name, Modifier.fillMaxWidth().height(300.dp),
+                    onError = { failed = true })
             }
         }, confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.ok)) } })
     }

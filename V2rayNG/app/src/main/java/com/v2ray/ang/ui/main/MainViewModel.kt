@@ -16,6 +16,7 @@ import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
@@ -413,7 +414,26 @@ class MainViewModel(
     }
 
     private val currentCatalog = MutableStateFlow(CatalogState())
-    private val ownerAccount by lazy { AccountController(getApplication<Application>(), viewModelScope) }
+    private val ownerAccount by lazy {
+        AccountController(getApplication<Application>(), viewModelScope, ::importOrder)
+    }
+
+    private fun importOrder(id: Long, url: String) {
+        val key = java.util.UUID.nameUUIDFromBytes("barani-order-$id".toByteArray()).toString()
+        val existing = dataSource.getSubscriptionItem(key)
+        require(existing == null || existing.url == url)
+        require(dataSource.getSubscriptions().none { it.guid != key && it.subscription.url == url })
+        val item = existing ?: SubscriptionItem(remarks = "Barani #$id", url = url)
+        try {
+            if (existing == null) dataSource.encodeSubscription(key, item)
+            val result = dataSource.updateConfigViaSub(SubscriptionCache(key, item))
+            check(result.successCount > 0 && result.configCount > 0)
+        } catch (failure: Exception) {
+            if (existing == null) dataSource.removeSubscription(key)
+            throw failure
+        }
+        setupGroupTab(forceRefresh = true)
+    }
     internal val account get() = ownerAccount.state
     internal val catalog = currentCatalog.asStateFlow()
     private var catalogTime = 0L

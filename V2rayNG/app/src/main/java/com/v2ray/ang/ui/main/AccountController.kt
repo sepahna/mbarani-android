@@ -24,6 +24,11 @@ internal sealed interface AccountAction : MainAction {
     data object CloseFile : AccountAction
     class Messages(val id: Long) : AccountAction
     data object PollOrders : AccountAction
+    class ImportOrder(val id: Long) : AccountAction
+    data object Wallet : AccountAction
+    class Rename(val name: String) : AccountAction
+    class Quote(val plan: Int, val code: String) : AccountAction
+    class Purchase(val request: CheckoutRequest) : AccountAction
     data object Refresh : AccountAction
     data object Logout : AccountAction
     data object Restore : AccountAction
@@ -34,16 +39,19 @@ internal data class AccountUi(
     val busy: Boolean = false, val page: PersonalPage? = null,
     val meters: Map<Long,Meter> = emptyMap(), val error: Int? = null, val generation: Int = 0,
     val features: Features = Features(), val info: Int? = null,
+    val history: WalletHistory? = null, val quote: PriceQuote? = null,
+    val submitted: String? = null, val orderNumber: Long? = null,
     val preview: Pair<String, ByteArray>? = null,
     val thread: Pair<Long,List<ThreadEntry>>? = null, val retry: Boolean = false,
 )
 
-internal class AccountController(app: Application, private val scope: CoroutineScope) {
+internal class AccountController(app: Application, private val scope: CoroutineScope,
+    private val importOrder: (Long, String) -> Unit) {
     private val current = MutableStateFlow(AccountUi())
     val state = current.asStateFlow()
     private val api = SiteLogin(BridgeVault(app,true), app.contentResolver)
     private val serial = Mutex()
-    private var generation = 0
+    @Volatile private var generation = 0
 
     fun clear() {
         current.value = AccountUi(generation = ++generation)
@@ -77,6 +85,24 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 old.copy(page=old.page?.copy(orders=rows), meters=old.meters.filterKeys { id ->
                                     rows.any { it.id == id && it.issued && !it.disabled && it.status == "approved" }
                                 })
+                            }
+                            is AccountAction.ImportOrder -> {
+                                val url = api.delivery(action.id)
+                                check(revision == generation)
+                                importOrder(action.id, url)
+                                old.copy(error = null, info = R.string.a8_imported)
+                            }
+                            AccountAction.Wallet -> old.copy(history = api.walletHistory(), error = null)
+                            is AccountAction.Rename -> {
+                                api.saveName(action.name)
+                                old.copy(page = api.read(), error = null)
+                            }
+                            is AccountAction.Quote -> old.copy(quote = api.quote(action.plan, action.code), error = null)
+                            is AccountAction.Purchase -> {
+                                require(old.features.checkout && old.page != null && old.submitted != action.request.id)
+                                val number = api.checkout(action.request)
+                                old.copy(submitted = action.request.id, orderNumber = number, quote = null,
+                                    history = null, error = null)
                             }
                             AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
                             is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
@@ -140,7 +166,11 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                             runCatching { api.forget() }
                             AccountUi(features=old.features,error=msg)
                         } else if (action == AccountAction.PollOrders) old
-                        else if (action is AccountAction.Messages || action is AccountAction.Usage ||
+                        else if (action is AccountAction.Quote) old.copy(quote = null, error = msg)
+                        else if (action is AccountAction.Purchase) old.copy(submitted = action.request.id,
+                            orderNumber = null, error = R.string.a8_check_orders)
+                        else if (action is AccountAction.ImportOrder || action == AccountAction.Wallet || action is AccountAction.Rename ||
+                            action is AccountAction.OpenFile || action is AccountAction.Messages || action is AccountAction.Usage ||
                             action is AccountAction.TicketCreate || action is AccountAction.TicketReply ||
                             action is AccountAction.EmailCode || action is AccountAction.EmailVerify ||
                             action is AccountAction.MobileCode || action is AccountAction.MobileVerify) {

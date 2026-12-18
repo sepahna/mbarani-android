@@ -16,7 +16,19 @@
     <string name="a8_unverified">تخفیف هنوز بررسی نشده و در محاسبه لحاظ نشده است.</string>
     <string name="a8_unknown_balance">موجودی در دسترس نیست</string>
     <string name="a8_balance">موجودی فعلی %1$s تومان</string>
-    <string name="a8_short">کسری با قیمت پایه %1$s تومان</string>
-    <string name="a8_remaining">ماندهٔ تخمینی با قیمت پایه %1$s تومان</string>
+    <string name="a8_short">کسری با قیمت نمایش‌داده‌شده %1$s تومان</string>
+    <string name="a8_remaining">ماندهٔ تخمینی با قیمت نمایش‌داده‌شده %1$s تومان</string>
     <string name="a8_done">بستن پیش‌نمایش</string>
+    <string name="a8_name">نام نمایشی</string>
+    <string name="a8_save">ذخیره نام</string>
+    <string name="a8_history">سوابق شارژ کیف پول</string>
+    <string name="a8_check_orders">پیش از تلاش مجدد، سوابق سفارش‌ها را بررسی کنید.</string>
+    <string name="a8_created">سفارش شمارهٔ %1$d ثبت شد</string>
+    <string name="a8_validate">بررسی تخفیف</string>
+    <string name="a8_submit_order">ثبت سفارش</string>
+    <string name="a8_preview">پیش‌نمایش سفارش است. ثبت این سفارش فعال نیست.</string>
+    <string name="a8_import">افزودن اشتراک شمارهٔ %1$d</string>
+    <string name="a8_confirm">اشتراک شمارهٔ %1$d روی این دستگاه دریافت و ذخیره شود؟ اشتراک بعد از خروج از حساب باقی می‌ماند.</string>
+    <string name="a8_imported">اشتراک اضافه شد</string>
+    <string name="a8_order_changed">وضعیت سفارش تغییر کرد. سفارش‌ها را بررسی کنید.</string>
 </resources>
