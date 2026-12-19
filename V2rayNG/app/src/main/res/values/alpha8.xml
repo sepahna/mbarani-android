@@ -38,4 +38,11 @@
     <string name="a8_plan_quota">Plan volume %1$s GB · live usage unavailable</string>
     <string name="a8_renew">Renew subscription</string>
     <string name="a8_renew_submitted">The test renewal request was submitted.</string>
+    <string name="a8_get_link">Get service link</string>
+    <string name="a8_copy_link">Copy link</string>
+    <string name="a8_qr_link">QR code</string>
+    <string name="a8_share_link">Share link</string>
+    <string name="a8_order_guide">How to add</string>
+    <string name="a8_order_guide_title">Add this service</string>
+    <string name="a8_order_guide_body">Tap Add to import this subscription into the VPN profile list. Select it from the VPN tab and start the connection. You can also scan its QR code or share the link. If the service is not added, refresh its usage and try again.</string>
 </resources>

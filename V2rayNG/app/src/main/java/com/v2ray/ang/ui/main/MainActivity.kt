@@ -175,6 +175,14 @@ class MainActivity : HelperBaseComponentActivity() {
                     is MainAction.EditServer -> editServer(action.guid, action.profile)
                     is MainAction.ShareClipboard -> shareToClipboard(action.guid)
                     is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
+                    is MainAction.CopyText -> {
+                        if (Utils.setClipboard(this, action.text)) toastSuccess(R.string.toast_success)
+                        else toastError(R.string.toast_failure)
+                    }
+                    is MainAction.ShareText -> startActivity(Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, action.text),
+                        getString(R.string.acc_share_subscription)
+                    ))
                     is MainAction.OpenSubscriptionLink -> openSubscriptionLink(action.url)
                     is MainAction.OpenSite -> openSite(action.url, action.title)
                     else -> mainViewModel.onAction(action)

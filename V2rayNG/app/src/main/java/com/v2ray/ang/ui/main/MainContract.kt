@@ -73,6 +73,9 @@ sealed interface MainAction {
     data class ShareQRCode(val guid: String) : MainAction
     data class ShareClipboard(val guid: String) : MainAction
     data class ShareFullContent(val guid: String) : MainAction
+    data class CopyText(val text: String) : MainAction
+    data class ShareText(val text: String) : MainAction
+    data class ShowQRCodeText(val text: String) : MainAction
     data object DismissQRCodeDialog : MainAction
     data class OpenSubscriptionLink(val url: String) : MainAction
     data class OpenSite(val url: String, val title: String) : MainAction

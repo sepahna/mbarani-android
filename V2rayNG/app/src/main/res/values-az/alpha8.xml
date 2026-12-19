@@ -7,4 +7,11 @@
     <string name="a8_renew_preview">Bu s?naq ax?n?nda yenil?m? h?l? m?mk?n deyil.</string>
     <string name="a8_renew_submitted">S?naq yenil?m? sor?usu g?nd?rildi.</string>
     <string name="a8_usage_summary">?stifad? %1$s GB ? qal?q %2$s GB</string>
+    <string name="a8_get_link">Xidmət linkini al</string>
+    <string name="a8_copy_link">Linki kopyala</string>
+    <string name="a8_qr_link">QR kod</string>
+    <string name="a8_share_link">Linki paylaş</string>
+    <string name="a8_order_guide">Əlavə etmə təlimatı</string>
+    <string name="a8_order_guide_title">Bu xidməti əlavə et</string>
+    <string name="a8_order_guide_body">Bu abunəliyi VPN profil siyahısına idxal etmək üçün Əlavə et düyməsinə basın. VPN nişanından seçib qoşulun. QR kodu skan edib linki də paylaşa bilərsiniz.</string>
 </resources>

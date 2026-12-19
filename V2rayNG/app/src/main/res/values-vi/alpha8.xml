@@ -7,4 +7,11 @@
     <string name="a8_renew_preview">Lu?ng th? nghi?m n?y ch?a h? tr? gia h?n.</string>
     <string name="a8_renew_submitted">Y?u c?u gia h?n th? nghi?m ?? ???c g?i.</string>
     <string name="a8_usage_summary">?? d?ng %1$s GB ? C?n %2$s GB</string>
+    <string name="a8_get_link">Lấy liên kết dịch vụ</string>
+    <string name="a8_copy_link">Sao chép liên kết</string>
+    <string name="a8_qr_link">Mã QR</string>
+    <string name="a8_share_link">Chia sẻ liên kết</string>
+    <string name="a8_order_guide">Cách thêm</string>
+    <string name="a8_order_guide_title">Thêm dịch vụ này</string>
+    <string name="a8_order_guide_body">Nhấn Thêm để nhập gói vào danh sách VPN. Chọn gói trong tab VPN và bắt đầu kết nối. Bạn cũng có thể quét QR hoặc chia sẻ liên kết.</string>
 </resources>

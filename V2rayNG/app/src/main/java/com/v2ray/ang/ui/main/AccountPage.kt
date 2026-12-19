@@ -139,8 +139,33 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
             if (!ordersOnly) items(subscriptions, key = { "s${it.id}" }) { order ->
                 var confirm by remember(order.id) { mutableStateOf(false) }
                 var renew by remember(order.id) { mutableStateOf(false) }
+                var showOrderGuide by remember(order.id) { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SubscriptionCard(order, state.meters[order.id], state.busy) { onAction(AccountAction.Usage(order.id)) }
+                    if (!order.disabled && order.issued) {
+                        val delivery = state.deliveryLinks[order.id]
+                        OutlinedButton(enabled = !state.busy, onClick = {
+                            if (delivery == null) onAction(AccountAction.OrderDelivery(order.id))
+                            else onAction(MainAction.CopyText(delivery))
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(if (delivery == null) R.string.a8_get_link else R.string.a8_copy_link))
+                        }
+                        if (delivery != null) Row(
+                            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(onClick = { onAction(MainAction.ShowQRCodeText(delivery)) },
+                                modifier = Modifier.weight(1f), enabled = !state.busy) {
+                                Text(stringResource(R.string.a8_qr_link))
+                            }
+                            OutlinedButton(onClick = { onAction(MainAction.ShareText(delivery)) },
+                                modifier = Modifier.weight(1f), enabled = !state.busy) {
+                                Text(stringResource(R.string.a8_share_link))
+                            }
+                        }
+                        TextButton(onClick = { showOrderGuide = true }) {
+                            Text(stringResource(R.string.a8_order_guide))
+                        }
+                    }
                     if (state.features.renewal && !order.disabled && order.issued) OutlinedButton(
                         enabled = !state.busy, onClick = { renew = true }, modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.a8_renew)) }
@@ -159,6 +184,16 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                         TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) }
                     })
                 if (renew) RenewalDraft(order.id, state, onAction) { renew = false }
+                if (showOrderGuide) AlertDialog(
+                    onDismissRequest = { showOrderGuide = false },
+                    title = { Text(stringResource(R.string.a8_order_guide_title)) },
+                    text = { Text(stringResource(R.string.a8_order_guide_body)) },
+                    confirmButton = {
+                        TextButton(onClick = { showOrderGuide = false }) {
+                            Text(stringResource(android.R.string.ok))
+                        }
+                    }
+                )
             }
             item { Text(stringResource(R.string.account_history), style = MaterialTheme.typography.titleLarge) }
             if (page.orders.isEmpty()) item { Text(stringResource(R.string.account_none)) }

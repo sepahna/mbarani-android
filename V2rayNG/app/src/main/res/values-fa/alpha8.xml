@@ -38,4 +38,11 @@
     <string name="a8_plan_quota">حجم پلن %1$s گیگابایت · مصرف زنده در دسترس نیست</string>
     <string name="a8_renew">تمدید اشتراک</string>
     <string name="a8_renew_submitted">درخواست تمدید آزمایشی ثبت شد.</string>
+    <string name="a8_get_link">دریافت لینک خدمت</string>
+    <string name="a8_copy_link">کپی لینک</string>
+    <string name="a8_qr_link">کد مربع</string>
+    <string name="a8_share_link">اشتراک لینک</string>
+    <string name="a8_order_guide">راهنمای افزودن</string>
+    <string name="a8_order_guide_title">افزودن خدمت</string>
+    <string name="a8_order_guide_body">برای واردکردن این اشتراک به فهرست پروفایل‌های VPN روی افزودن بزنید. آن را از زبانه VPN انتخاب و اتصال را شروع کنید. همچنین می‌توانید QR آن را اسکن یا لینک را اشتراک کنید. اگر خدمت اضافه نشد، مصرف را به‌روز و دوباره امتحان کنید.</string>
 </resources>

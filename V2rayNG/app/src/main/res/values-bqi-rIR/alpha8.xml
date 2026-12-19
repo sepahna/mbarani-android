@@ -7,4 +7,11 @@
     <string name="a8_renew_preview">Renewal is not available in this test flow yet.</string>
     <string name="a8_renew_submitted">The test renewal request was submitted.</string>
     <string name="a8_usage_summary">Used %1$s GB ? Remaining %2$s GB</string>
+    <string name="a8_get_link">گرفتن لینگ خدمت</string>
+    <string name="a8_copy_link">کپی لینگ</string>
+    <string name="a8_qr_link">QR کد</string>
+    <string name="a8_share_link">همرسانی لینگ</string>
+    <string name="a8_order_guide">راهنمای اضافی</string>
+    <string name="a8_order_guide_title">اضافی کردن خدمت</string>
+    <string name="a8_order_guide_body">برا واریدکردن این اشتراک به لیست VPN اضافی کردن را بزنید. از برگه VPN اونو و روشن کنید.</string>
 </resources>

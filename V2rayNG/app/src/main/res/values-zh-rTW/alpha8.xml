@@ -7,4 +7,11 @@
     <string name="a8_renew_preview">????????????</string>
     <string name="a8_renew_submitted">??????????????</string>
     <string name="a8_usage_summary">?? %1$s GB ? ?? %2$s GB</string>
+    <string name="a8_get_link">取得服務連結</string>
+    <string name="a8_copy_link">複製連結</string>
+    <string name="a8_qr_link">二維碼</string>
+    <string name="a8_share_link">分享連結</string>
+    <string name="a8_order_guide">新增指南</string>
+    <string name="a8_order_guide_title">新增此服務</string>
+    <string name="a8_order_guide_body">點選「新增」將訂閱匯入 VPN 設定列表。在 VPN 分頁中選取並開始連線。也可掃描二維碼或分享連結。</string>
 </resources>

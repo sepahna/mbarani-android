@@ -34,6 +34,7 @@ import com.v2ray.ang.handler.MockScenario
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.QRCodeDecoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -489,6 +490,14 @@ class MainViewModel(
                 _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
             }
 
+            is MainAction.ShowQRCodeText -> {
+                if (action.text.length !in 1..4096) return
+                viewModelScope.launch(Dispatchers.Default) {
+                    val bitmap = QRCodeDecoder.createQRCode(action.text)
+                    _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
+                }
+            }
+
             MainAction.DismissQRCodeDialog -> {
                 _uiState.update { it.copy(shareQRCodeBitmap = null) }
             }
@@ -505,6 +514,8 @@ class MainViewModel(
             is MainAction.EditServer,
             is MainAction.ShareClipboard,
             is MainAction.ShareFullContent,
+            is MainAction.CopyText,
+            is MainAction.ShareText,
             is MainAction.OpenSubscriptionLink,
             is MainAction.OpenSite,
             is MainAction.EditSubscription -> {

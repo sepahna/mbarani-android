@@ -27,6 +27,7 @@ internal sealed interface AccountAction : MainAction {
     class Messages(val id: Long) : AccountAction
     data object PollOrders : AccountAction
     class ImportOrder(val id: Long) : AccountAction
+    class OrderDelivery(val id: Long) : AccountAction
     data object Wallet : AccountAction
     class Rename(val name: String) : AccountAction
     class Quote(val plan: Int, val code: String) : AccountAction
@@ -44,6 +45,7 @@ internal data class AccountUi(
     val features: Features = Features(), val info: Int? = null,
     val history: WalletHistory? = null, val quote: PriceQuote? = null,
     val submitted: String? = null, val orderNumber: Long? = null,
+    val deliveryLinks: Map<Long, String> = emptyMap(),
     val preview: Pair<String, ByteArray>? = null,
     val thread: Pair<Long,List<ThreadEntry>>? = null, val retry: Boolean = false,
 )
@@ -96,6 +98,8 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 val rows = api.refreshOrders()
                                 old.copy(page=old.page?.copy(orders=rows), meters=old.meters.filterKeys { id ->
                                     rows.any { it.id == id && it.issued && !it.disabled && it.status == "approved" }
+                                }, deliveryLinks=old.deliveryLinks.filterKeys { id ->
+                                    rows.any { it.id == id && it.issued && !it.disabled && it.status == "approved" }
                                 })
                             }
                             is AccountAction.ImportOrder -> {
@@ -104,6 +108,8 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 importOrder(action.id, url)
                                 old.copy(error = null, info = R.string.a8_imported)
                             }
+                            is AccountAction.OrderDelivery -> old.copy(
+                                deliveryLinks = old.deliveryLinks + (action.id to api.delivery(action.id)), error = null)
                             AccountAction.Wallet -> old.copy(history = api.walletHistory(), error = null)
                             is AccountAction.Rename -> {
                                 api.saveName(action.name)
@@ -187,7 +193,8 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         else if (action is AccountAction.Quote) old.copy(quote = null, error = msg)
                         else if (action is AccountAction.Purchase) old.copy(submitted = action.request.id,
                             orderNumber = null, error = R.string.a8_check_orders)
-                        else if (action is AccountAction.ImportOrder || action == AccountAction.Wallet || action is AccountAction.Renew || action is AccountAction.Rename ||
+                        else if (action is AccountAction.ImportOrder || action is AccountAction.OrderDelivery ||
+                            action == AccountAction.Wallet || action is AccountAction.Renew || action is AccountAction.Rename ||
                             action is AccountAction.OpenFile || action is AccountAction.Messages || action is AccountAction.Usage ||
                             action is AccountAction.TicketCreate || action is AccountAction.TicketReply ||
                             action is AccountAction.EmailCode || action is AccountAction.EmailVerify ||

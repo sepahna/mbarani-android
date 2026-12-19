@@ -7,4 +7,11 @@
     <string name="a8_renew_preview">??????? ??? ???? ??? ?? ???? ???????? ???.</string>
     <string name="a8_renew_submitted">?? ????? ??? ??????? ????????.</string>
     <string name="a8_usage_summary">???????? %1$s GB ? ??????? %2$s GB</string>
+    <string name="a8_get_link">اجلب رابط الخدمة</string>
+    <string name="a8_copy_link">نسخ الرابط</string>
+    <string name="a8_qr_link">رمز QR</string>
+    <string name="a8_share_link">مشاركة الرابط</string>
+    <string name="a8_order_guide">دليل الإضافة</string>
+    <string name="a8_order_guide_title">إضافة هذه الخدمة</string>
+    <string name="a8_order_guide_body">اضغط إضافة لاستيراد الاشتراك إلى قائمة ملفات VPN. حدده من علامة VPN وابدأ الاتصال. يمكنك أيضا مسح QR أو مشاركة الرابط. إذا لم تُضف الخدمة، حدث الاستخدام وحاول مرة أخرى.</string>
 </resources>
