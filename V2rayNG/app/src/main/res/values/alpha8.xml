@@ -36,4 +36,6 @@
     <string name="a8_usage_summary">Used %1$s GB · Remaining %2$s GB</string>
     <string name="a8_renew_preview">Renewal is not available in this test flow yet.</string>
     <string name="a8_plan_quota">Plan volume %1$s GB · live usage unavailable</string>
+    <string name="a8_renew">Renew subscription</string>
+    <string name="a8_renew_submitted">The test renewal request was submitted.</string>
 </resources>

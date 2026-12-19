@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="site_home_subtitle">Welcome to Barani</string>
+    <string name="site_manage_subscription">Manage</string>
+    <string name="site_qr">QR</string>
+    <string name="site_share">Share</string>
+    <string name="site_subscription_page">Page</string>
+</resources>

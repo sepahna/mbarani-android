@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="bridge_vpn">VPN</string>
     <string name="bridge_services">Services</string>
@@ -50,4 +50,5 @@
     <string name="bridge_local_api">واجهة الاختبار المحلية</string>
     <string name="bridge_local_error">فشل الطلب</string>
     <string name="bridge_until">انتهاء الصلاحية %1$s</string>
+    <string name="bridge_orders">???????</string>
 </resources>

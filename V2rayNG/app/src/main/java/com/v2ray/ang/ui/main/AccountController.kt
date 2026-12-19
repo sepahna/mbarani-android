@@ -2,8 +2,10 @@ package com.v2ray.ang.ui.main
 
 import android.app.Application
 import android.net.Uri
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.*
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +31,7 @@ internal sealed interface AccountAction : MainAction {
     class Rename(val name: String) : AccountAction
     class Quote(val plan: Int, val code: String) : AccountAction
     class Purchase(val request: CheckoutRequest) : AccountAction
+    data class Renew(val orderId: Long, val request: RenewalRequest) : AccountAction
     data object Refresh : AccountAction
     data object Logout : AccountAction
     data object Restore : AccountAction
@@ -49,7 +52,13 @@ internal class AccountController(app: Application, private val scope: CoroutineS
     private val importOrder: (Long, String) -> Unit) {
     private val current = MutableStateFlow(AccountUi())
     val state = current.asStateFlow()
-    private val api = SiteLogin(BridgeVault(app,true), app.contentResolver)
+    private val api = SiteLogin(
+        BridgeVault(app,true),
+        app.contentResolver,
+        if (BuildConfig.DEBUG && BuildConfig.BARANI_LOCAL_ALPHA8_API) {
+            "http://127.0.0.1:18332/".toHttpUrl()
+        } else "https://mbarani.ir/".toHttpUrl(),
+    )
     private val serial = Mutex()
     @Volatile private var generation = 0
 
@@ -75,7 +84,10 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                 serial.withLock {
                     try {
                         when (action) {
-                            AccountAction.Restore -> AccountUi(features=api.features(),page=api.restore())
+                            AccountAction.Restore -> AccountUi(features=api.features().let { features ->
+                                if (BuildConfig.DEBUG && BuildConfig.BARANI_LOCAL_ALPHA8_API) features
+                                else features.copy(commerce = false, checkout = false, renewal = false)
+                            },page=api.restore())
                             AccountAction.Logout -> {
                                 api.logout()
                                 AccountUi(features=old.features,info=R.string.a6_signed_out)
@@ -103,6 +115,12 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 val number = api.checkout(action.request)
                                 old.copy(submitted = action.request.id, orderNumber = number, quote = null,
                                     history = null, error = null)
+                            }
+                            is AccountAction.Renew -> {
+                                require(old.features.renewal && old.page != null)
+                                val orderId = api.renew(action.orderId, action.request)
+                                check(orderId == action.orderId && revision == generation)
+                                old.copy(page = api.read(), info = R.string.a8_renew_submitted, error = null)
                             }
                             AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
                             is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
@@ -169,7 +187,7 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         else if (action is AccountAction.Quote) old.copy(quote = null, error = msg)
                         else if (action is AccountAction.Purchase) old.copy(submitted = action.request.id,
                             orderNumber = null, error = R.string.a8_check_orders)
-                        else if (action is AccountAction.ImportOrder || action == AccountAction.Wallet || action is AccountAction.Rename ||
+                        else if (action is AccountAction.ImportOrder || action == AccountAction.Wallet || action is AccountAction.Renew || action is AccountAction.Rename ||
                             action is AccountAction.OpenFile || action is AccountAction.Messages || action is AccountAction.Usage ||
                             action is AccountAction.TicketCreate || action is AccountAction.TicketReply ||
                             action is AccountAction.EmailCode || action is AccountAction.EmailVerify ||

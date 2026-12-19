@@ -1,11 +1,16 @@
 package com.v2ray.ang.ui.main
 
 import android.view.WindowManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +27,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.handler.Meter
 import com.v2ray.ang.handler.PersonalPage
 import com.v2ray.ang.handler.PurchaseRow
+import com.v2ray.ang.handler.RenewalRequest
 import java.text.NumberFormat
 
 @Composable
@@ -132,8 +138,12 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
             if (subscriptions.isEmpty()) item { Text(stringResource(R.string.account_no_plans)) }
             if (!ordersOnly) items(subscriptions, key = { "s${it.id}" }) { order ->
                 var confirm by remember(order.id) { mutableStateOf(false) }
+                var renew by remember(order.id) { mutableStateOf(false) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SubscriptionCard(order, state.meters[order.id], state.busy) { onAction(AccountAction.Usage(order.id)) }
+                    if (state.features.renewal && !order.disabled && order.issued) OutlinedButton(
+                        enabled = !state.busy, onClick = { renew = true }, modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.a8_renew)) }
                     if (state.features.commerce && !order.disabled) OutlinedButton(
                         enabled = !state.busy, onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.a8_import, order.id)) }
@@ -148,6 +158,7 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                     }, dismissButton = {
                         TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) }
                     })
+                if (renew) RenewalDraft(order.id, state, onAction) { renew = false }
             }
             item { Text(stringResource(R.string.account_history), style = MaterialTheme.typography.titleLarge) }
             if (page.orders.isEmpty()) item { Text(stringResource(R.string.account_none)) }
@@ -163,6 +174,55 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
             }
         }
     }
+}
+
+@Composable
+private fun RenewalDraft(orderId: Long, state: AccountUi, onAction: (MainAction) -> Unit, close: () -> Unit) {
+    var wallet by remember(orderId) { mutableStateOf(false) }
+    var note by remember(orderId) { mutableStateOf("") }
+    var receipt by remember(orderId) { mutableStateOf<Uri?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { receipt = it }
+    AlertDialog(
+        onDismissRequest = { if (!state.busy) close() },
+        title = { Text(stringResource(R.string.a8_renew)) },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.a8_renew_preview))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(!wallet, { wallet = false }, { Text(stringResource(R.string.a8_card)) }, enabled = !state.busy)
+                    FilterChip(wallet, { wallet = true }, { Text(stringResource(R.string.a8_wallet)) }, enabled = !state.busy)
+                }
+                if (wallet) {
+                    Text(stringResource(R.string.a8_wallet))
+                } else {
+                    OutlinedTextField(note, { note = it.take(128) }, enabled = !state.busy,
+                        label = { Text(stringResource(R.string.a8_reference)) })
+                    OutlinedButton(onClick = { picker.launch("image/*") }, enabled = !state.busy) {
+                        Text(stringResource(R.string.a8_choose))
+                    }
+                    receipt?.let {
+                        AsyncImage(it, stringResource(R.string.a8_choose), Modifier.fillMaxWidth().height(120.dp))
+                        TextButton(onClick = { receipt = null }, enabled = !state.busy) {
+                            Text(stringResource(R.string.a8_remove))
+                        }
+                    }
+                }
+                state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+                if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            Button(enabled = !state.busy && (wallet || note.trim().length >= 4 || receipt != null), onClick = {
+                onAction(AccountAction.Renew(orderId, RenewalRequest(
+                    java.util.UUID.randomUUID().toString(), wallet, note.trim(), if (wallet) null else receipt)))
+                close()
+            }) { Text(stringResource(R.string.a8_submit_order)) }
+        },
+        dismissButton = { TextButton(enabled = !state.busy, onClick = close) {
+            Text(stringResource(android.R.string.cancel))
+        } },
+    )
 }
 
 @Composable

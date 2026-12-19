@@ -45,8 +45,13 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            val useLocalAlpha8Api = providers.gradleProperty("baraniLocalAlpha8Api").orNull == "true"
+            buildConfigField("boolean", "BARANI_LOCAL_ALPHA8_API", useLocalAlpha8Api.toString())
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("boolean", "BARANI_LOCAL_ALPHA8_API", "false")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

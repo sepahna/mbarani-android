@@ -36,4 +36,6 @@
     <string name="a8_usage_summary">مصرف‌شده %1$s گیگابایت · باقی‌مانده %2$s گیگابایت</string>
     <string name="a8_renew_preview">تمدید هنوز در این گردش آزمایشی آماده نیست.</string>
     <string name="a8_plan_quota">حجم پلن %1$s گیگابایت · مصرف زنده در دسترس نیست</string>
+    <string name="a8_renew">تمدید اشتراک</string>
+    <string name="a8_renew_submitted">درخواست تمدید آزمایشی ثبت شد.</string>
 </resources>

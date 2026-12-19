@@ -15,6 +15,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okio.ByteString.Companion.decodeBase64
 import java.security.KeyStore
 import java.util.concurrent.TimeUnit
@@ -94,10 +96,11 @@ internal class WalletHistory(val balance: Long, val charges: List<Charge>)
 internal class PriceQuote(val plan: Int, val code: String, val amount: Long)
 internal class CheckoutRequest(val id: String, val plan: Int, val wallet: Boolean,
     val coupon: String, val note: String, val receipt: Uri?)
+internal class RenewalRequest(val id: String, val wallet: Boolean, val note: String, val receipt: Uri?)
 
-internal class Features(val register: Boolean = false, val reset: Boolean = false,
+internal data class Features(val register: Boolean = false, val reset: Boolean = false,
     val emailReset: Boolean = false, val smsVerification: Boolean = false,
-    val commerce: Boolean = false, val checkout: Boolean = false)
+    val commerce: Boolean = false, val checkout: Boolean = false, val renewal: Boolean = false)
 internal object AccountEmailRules {
     private val addressPattern = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
     fun valid(address: String) = address.length <= 190 && addressPattern.matches(address.trim())
@@ -111,7 +114,17 @@ internal class InvalidForm : Exception()
 internal class OfflineLogout : Exception()
 
 /** Calls are serialized by AccountController. Refresh secrets are sealed in noBackupFilesDir. */
-internal class SiteLogin(private val vault: RefreshVault, private val resolver: ContentResolver) {
+internal class SiteLogin(
+    private val vault: RefreshVault,
+    private val resolver: ContentResolver,
+    private val origin: HttpUrl = "https://mbarani.ir/".toHttpUrl(),
+) {
+    init {
+        require(origin.username.isEmpty() && origin.password.isEmpty() && origin.encodedPath == "/" &&
+            origin.query == null && origin.fragment == null)
+        require((origin.isHttps && origin.host == "mbarani.ir" && origin.port == 443) ||
+            (!origin.isHttps && origin.host == "127.0.0.1" && origin.port == 18332))
+    }
     private val http by lazy {
         OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
             .retryOnConnectionFailure(false).callTimeout(20, TimeUnit.SECONDS).build()
@@ -125,7 +138,7 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
     private fun call(path: String, body: JsonObject? = null, authenticated: Boolean = false,
                      apiVersion: String = "alpha6", requestBody: okhttp3.RequestBody? = null): JsonElement {
         if (authenticated && (access == null || SystemClock.elapsedRealtime() >= deadline)) refresh()
-        val request = Request.Builder().url("https://mbarani.ir/api/$apiVersion/$path")
+        val request = Request.Builder().url(origin.resolve("/api/$apiVersion/$path")!!)
             .header("Cache-Control", "no-store")
         if (requestBody != null) request.post(requestBody)
         else if (body != null) request.post(body.toString().toRequestBody("application/json".toMediaType()))
@@ -164,7 +177,8 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
         val email = call("features", apiVersion = "alpha61").asJsonObject
         return Features(flags["register"].asBoolean, flags["reset"].asBoolean,
             email["email"]?.asBoolean == true,email["sms"]?.asBoolean == true,
-            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true)
+            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true,
+            flags["renewal"]?.asBoolean == true)
     }
 
     fun restore(): PersonalPage? {
@@ -291,7 +305,7 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
         require(ticket in tickets && message > 0)
         if (access == null || SystemClock.elapsedRealtime() >= deadline) refresh()
         val request = Request.Builder()
-            .url("https://mbarani.ir/api/alpha6/tickets/$ticket/files/$message")
+            .url(origin.resolve("/api/alpha6/tickets/$ticket/files/$message")!!)
             .header("Authorization", "Bearer " + checkNotNull(access))
             .header("Cache-Control", "no-store").build()
         return http.newCall(request).execute().use { response ->
@@ -328,8 +342,11 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
         val url = result["url"].asString
         require(url.length in 10..4096 && url.none { it.isWhitespace() || it.isISOControl() })
         val uri = java.net.URI(url)
-        require(uri.scheme == "https" && uri.host != null && uri.userInfo == null &&
-            uri.fragment == null && uri.port in setOf(-1, 443))
+        val secure = uri.scheme == "https" && uri.host == "mbarani.ir" && uri.port in setOf(-1, 443)
+        val localFixture = !origin.isHttps && uri.scheme == "http" && uri.host == "127.0.0.1" &&
+            uri.port == origin.port
+        require((secure || localFixture) && uri.userInfo == null &&
+            uri.fragment == null)
         return url
     }
 
@@ -371,6 +388,24 @@ internal class SiteLogin(private val vault: RefreshVault, private val resolver: 
         }
         return call("checkout", authenticated = true, requestBody = form.build())
             .asJsonObject["id"].asLong.also { require(it > 0) }
+    }
+
+    fun renew(orderId: Long, order: RenewalRequest): Long {
+        require(orderId in eligible && order.id.length in 8..64)
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("request_id", order.id)
+            .addFormDataPart("payment_method", if (order.wallet) "wallet" else "card")
+        if (!order.wallet) {
+            form.addFormDataPart("receipt_note", order.note)
+            order.receipt?.let { uri ->
+                require(uri.scheme == "content")
+                val mime = resolver.getType(uri)
+                if (mime != "image/png" && mime != "image/jpeg") throw InvalidForm()
+                form.addFormDataPart("receipt", "receipt", attachment(uri).toRequestBody(mime.toMediaType()))
+            }
+        }
+        return call("orders/$orderId/renew", authenticated = true, requestBody = form.build())
+            .asJsonObject["id"].asLong.also { require(it == orderId) }
     }
 
     fun createTicket(subject: String, body: String) {

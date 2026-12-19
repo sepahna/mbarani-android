@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="a8_order_meta">Sifari? #%1$d ? %2$s</string>
+    <string name="a8_order_title">Abun?lik #%1$d</string>
+    <string name="a8_plan_quota">Plan h?cmi %1$s GB ? canl? istifad? m?vcud deyil</string>
+    <string name="a8_renew">Yenil?</string>
+    <string name="a8_renew_preview">Bu s?naq ax?n?nda yenil?m? h?l? m?mk?n deyil.</string>
+    <string name="a8_renew_submitted">S?naq yenil?m? sor?usu g?nd?rildi.</string>
+    <string name="a8_usage_summary">?stifad? %1$s GB ? qal?q %2$s GB</string>
+</resources>
