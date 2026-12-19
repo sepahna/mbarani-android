@@ -85,7 +85,7 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                 return@LazyColumn
             }
             if (!ordersOnly) {
-            if (state.features.commerce) item {
+            if (!ordersOnly && state.features.commerce) item {
                 var name by remember(page.name) { mutableStateOf(page.name) }
                 OutlinedTextField(name, { name = it.take(80) }, singleLine = true,
                     label = { Text(stringResource(R.string.a8_name)) })
@@ -105,7 +105,7 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                     }
                 }
             }
-            page.wallet?.let { balance ->
+            if (!ordersOnly) page.wallet?.let { balance ->
                 item {
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
@@ -116,9 +116,11 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                     }
                 }
             }
-            item { AccountEmailCard(page, state, onAction) }
-            item { AccountMobileCard(page, state, onAction) }
-            item { SupportTickets(state, onAction) {} }
+            if (!ordersOnly) {
+                item { AccountEmailCard(page, state, onAction) }
+                item { AccountMobileCard(page, state, onAction) }
+                item { SupportTickets(state, onAction) {} }
+            }
             }
             item {
                 Text(stringResource(R.string.account_plans), style = MaterialTheme.typography.titleLarge)
@@ -128,26 +130,25 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
             }
             val subscriptions = page.orders.filter { it.status == "approved" && it.issued }
             if (subscriptions.isEmpty()) item { Text(stringResource(R.string.account_no_plans)) }
-            items(subscriptions, key = { "s${it.id}" }) { order ->
-                if (state.features.commerce && !order.disabled) {
-                    var confirm by remember(order.id) { mutableStateOf(false) }
-                    OutlinedButton(enabled = !state.busy, onClick = { confirm = true }) {
-                        Text(stringResource(R.string.a8_import, order.id))
-                    }
-                    if (confirm) AlertDialog(onDismissRequest = { confirm = false },
-                        text = { Text(stringResource(R.string.a8_confirm, order.id)) },
-                        confirmButton = {
-                            Button(onClick = {
-                                confirm = false
-                                onAction(AccountAction.ImportOrder(order.id))
-                            }) { Text(stringResource(android.R.string.ok)) }
-                        }, dismissButton = {
-                            TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) }
-                        })
+            if (!ordersOnly) items(subscriptions, key = { "s${it.id}" }) { order ->
+                var confirm by remember(order.id) { mutableStateOf(false) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SubscriptionCard(order, state.meters[order.id], state.busy) { onAction(AccountAction.Usage(order.id)) }
+                    if (state.features.commerce && !order.disabled) OutlinedButton(
+                        enabled = !state.busy, onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.a8_import, order.id)) }
                 }
-                SubscriptionCard(order, state.meters[order.id], state.busy) { onAction(AccountAction.Usage(order.id)) }
+                if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+                    text = { Text(stringResource(R.string.a8_confirm, order.id)) },
+                    confirmButton = {
+                        Button(onClick = {
+                            confirm = false
+                            onAction(AccountAction.ImportOrder(order.id))
+                        }) { Text(stringResource(android.R.string.ok)) }
+                    }, dismissButton = {
+                        TextButton(onClick = { confirm = false }) { Text(stringResource(android.R.string.cancel)) }
+                    })
             }
-            if (!ordersOnly) return@LazyColumn
             item { Text(stringResource(R.string.account_history), style = MaterialTheme.typography.titleLarge) }
             if (page.orders.isEmpty()) item { Text(stringResource(R.string.account_none)) }
             items(page.orders, key = { "o${it.id}" }) { row ->
@@ -346,21 +347,53 @@ private fun orderLabel(status: String) = when (status) {
 @Composable
 private fun SubscriptionCard(order: PurchaseRow, meter: Meter?, busy: Boolean, load: () -> Unit) {
     val format = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 2 }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(order.title.ifBlank { "#${order.id}" }, style = MaterialTheme.typography.titleMedium)
+    val used = meter?.used?.takeIf { it >= 0 }
+    val remaining = meter?.remaining?.takeIf { it >= 0 }
+    val total = if (used != null && remaining != null && used <= Long.MAX_VALUE - remaining && used + remaining > 0)
+        used + remaining else null
+    val progress = if (total != null) (used!!.toDouble() / total).toFloat().coerceIn(0f, 1f) else null
+    val planBytes = order.volumeGb?.takeIf { it > 0 }?.let { (it * 1073741824.0).toLong() }
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(order.title.ifBlank { stringResource(R.string.a8_order_title, order.id) },
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                AssistChip(onClick = {}, label = { Text(when {
+                    order.disabled || meter?.enabled == false -> stringResource(R.string.account_disabled)
+                    meter?.enabled == true -> stringResource(R.string.account_enabled)
+                    order.waitingForService -> stringResource(R.string.account_pending)
+                    else -> order.provision
+                }) })
+            }
+            Text(stringResource(R.string.a8_order_meta, order.id,
+                stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(order.amount))),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            order.volumeGb?.let { volume ->
+                if (volume > 0) Text(stringResource(R.string.site_gb, format.format(volume)),
+                    style = MaterialTheme.typography.labelLarge)
+            }
+            if (progress != null) {
+                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.a8_usage_summary, format.format(used!! / 1073741824.0),
+                    format.format(remaining!! / 1073741824.0)), style = MaterialTheme.typography.bodySmall)
+            } else if (planBytes != null) {
+                Text(stringResource(R.string.a8_plan_quota, format.format(planBytes / 1073741824.0)),
+                    style = MaterialTheme.typography.bodySmall)
+            }
             Text(when {
                 order.disabled || meter?.enabled == false -> stringResource(R.string.account_disabled)
                 meter?.enabled == true -> stringResource(R.string.account_enabled)
+                order.waitingForService -> stringResource(R.string.account_pending)
                 else -> order.provision
             })
             if (meter != null) {
                 if (!meter.live) Text(stringResource(R.string.account_not_live))
-                meter.used?.let { Text(stringResource(R.string.account_used, format.format(it / 1073741824.0))) }
-                meter.remaining?.let { Text(stringResource(R.string.account_left, format.format(it / 1073741824.0))) }
+                used?.let { Text(stringResource(R.string.account_used, format.format(it / 1073741824.0))) }
+                remaining?.let { Text(stringResource(R.string.account_left, format.format(it / 1073741824.0))) }
                 if (meter.expires.isNotBlank()) Text(stringResource(R.string.account_expiry, meter.expires))
             }
-            if (!order.disabled) OutlinedButton(onClick = load, enabled = !busy) {
+            if (!order.disabled && order.issued) OutlinedButton(onClick = load, enabled = !busy) {
                 Text(stringResource(R.string.account_usage))
             }
         }

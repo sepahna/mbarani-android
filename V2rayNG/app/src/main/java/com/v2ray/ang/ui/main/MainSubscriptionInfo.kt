@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -89,6 +92,11 @@ internal fun SubscriptionInfoCard(
     fallbackTitle: String,
     onOpenLink: (String) -> Unit,
     onRefresh: () -> Unit,
+    onAdd: () -> Unit = {},
+    onQr: () -> Unit = {},
+    onShare: () -> Unit = {},
+    onTutorial: () -> Unit = {},
+    hasConfig: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val model = remember(info) { buildSubscriptionInfoUiModel(info, System.currentTimeMillis()) }
@@ -158,6 +166,27 @@ internal fun SubscriptionInfoCard(
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     )
                 }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onAdd, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                    Text(stringResource(R.string.site_manage_subscription), maxLines = 1)
+                }
+                TextButton(onClick = onQr, enabled = hasConfig, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                    Text(stringResource(R.string.site_qr), maxLines = 1)
+                }
+                TextButton(onClick = onShare, enabled = hasConfig, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                    Text(stringResource(R.string.site_share), maxLines = 1)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { model.webPageUrl?.let(onOpenLink) }, enabled = model.webPageUrl != null,
+                    modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                    Text(stringResource(R.string.site_subscription_page), maxLines = 1)
+                }
+                TextButton(onClick = onTutorial, modifier = Modifier.weight(1f).heightIn(min = 40.dp)) {
+                    Text(stringResource(R.string.acc_guide), maxLines = 1)
+                }
+                Spacer(Modifier.weight(1f))
             }
         }
     }

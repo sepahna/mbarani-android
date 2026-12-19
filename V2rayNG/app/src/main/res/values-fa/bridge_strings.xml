@@ -3,6 +3,7 @@
     <string name="bridge_vpn">VPN</string>
     <string name="bridge_services">خدمات</string>
     <string name="bridge_account">حساب من</string>
+    <string name="bridge_orders">سفارش‌ها</string>
     <string name="bridge_support">پشتیبانی</string>
     <string name="bridge_mock_notice">فقط داده‌های ساختگی محلی؛ بدون خرید یا حساب واقعی.</string>
     <string name="bridge_announcement">اطلاعیه آزمایشی: به آلفا ۲ خوش آمدید.</string>

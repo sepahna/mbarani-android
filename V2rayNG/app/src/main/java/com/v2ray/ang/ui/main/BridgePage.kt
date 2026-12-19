@@ -39,11 +39,18 @@ import java.util.Date
 
 @Composable
 internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
+    val selectedTab = when (selected) {
+        0 -> 0
+        1 -> 1
+        2 -> 2
+        3 -> 3
+        else -> 4
+    }
     val items = listOf(
         Triple(0, R.string.bridge_vpn, R.drawable.ic_power_24dp),
         Triple(1, R.string.site_home, R.drawable.ic_home_24dp),
         Triple(2, R.string.site_plans, R.drawable.ic_cart_24dp),
-        Triple(3, R.string.account_history, R.drawable.ic_description_24dp),
+        Triple(3, R.string.bridge_orders, R.drawable.ic_description_24dp),
         Triple(4, R.string.bridge_account, R.drawable.ic_account_24dp),
     )
     Box(
@@ -59,7 +66,7 @@ internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
         ) {
             items.forEach { (index, label, icon) ->
                 val title = stringResource(label)
-                val active = selected == index
+                val active = selectedTab == index
                 Column(
                     Modifier.weight(1f).heightIn(min = 56.dp)
                         .background(if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,

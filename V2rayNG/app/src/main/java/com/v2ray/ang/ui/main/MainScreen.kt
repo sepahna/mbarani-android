@@ -257,21 +257,21 @@ fun MainScreen(
             topBar = {
                 MainTopBar(
                     isLoading = isLoading,
-                    showSearch = showSearch,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { query: String ->
+                    showSearch = showSearch && serviceTab == 0,
+                    searchQuery = if (serviceTab == 0) searchQuery else "",
+                    onSearchQueryChange = { query: String -> if (serviceTab == 0) {
                         searchQuery = query
                         onAction(MainAction.Search(query))
-                    },
+                    } },
                     onSearchClose = {
                         searchQuery = ""
                         onAction(MainAction.Search(""))
                         showSearch = false
                     },
-                    onSearchToggle = { show: Boolean -> showSearch = show },
+                    onSearchToggle = { show: Boolean -> if (serviceTab == 0) showSearch = show },
                     onMenuClick = {
                         if (serviceTab == 0) scope.launch { drawerState.open() }
-                        else onNavigate(MainDestination.Settings)
+                        else serviceTab = 4
                     },
                     onAction = onAction,
                     isWebsiteScreen = serviceTab != 0,
@@ -292,15 +292,7 @@ fun MainScreen(
                 )
             },
             bottomBar = {
-                Column {
-                if (serviceTab == 0) MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onAction
-                )
                 WebsiteTheme { BridgeNavigation(serviceTab) { serviceTab = it } }
-                }
             },
             floatingActionButton = {},
         ) { innerPadding ->
@@ -324,78 +316,35 @@ fun MainScreen(
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                 )
                 }
-            } else if (groups.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    HomeLineCarousel(
-                        mainViewModel = mainViewModel,
-                        speedTestViewModel = speedTestViewModel,
-                        vpnRunning = isRunning,
-                        onRefresh = { onAction(MainAction.RefreshLine) },
-                    )
-                if (groups.size > 1) {
-                        GroupTabBar(
-                            groups = groups,
-                            selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
-                            mainViewModel = mainViewModel,
-                            onTabClick = { targetIndex ->
-                                scope.launch {
-                                    pagerState.navigateToPageOptimized(
-                                        targetPage = targetIndex,
-                                        animateAdjacentPage = true
-                                    )
-                                }
-                            },
-                            onTabLongClick = { tabMenu = it }
-                        )
+            } else {
+                Column(Modifier.fillMaxSize().padding(innerPadding)) {
+                    HomeLineCarousel(mainViewModel, speedTestViewModel, isRunning,
+                        onRefresh = { onAction(MainAction.RefreshLine) })
+                    MainBottomBar(displayText, isRunning, isDarkTheme, onAction)
+                    if (groups.isNotEmpty() && groups.size > 1) {
+                        GroupTabBar(groups, pagerState.currentPage.coerceIn(0, groups.lastIndex), mainViewModel,
+                            onTabClick = { targetIndex -> scope.launch {
+                                pagerState.navigateToPageOptimized(targetPage = targetIndex, animateAdjacentPage = true)
+                            } }, onTabLongClick = { tabMenu = it })
                     }
-
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        userScrollEnabled = true,
-                        beyondViewportPageCount = 1,
-                        key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
+                    if (groups.isNotEmpty()) HorizontalPager(
+                        state = pagerState, modifier = Modifier.weight(1f), userScrollEnabled = true,
+                        beyondViewportPageCount = 1, key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
                     ) { page ->
                         val group = groups.getOrNull(page) ?: return@HorizontalPager
-
                         GroupPagerPage(
-                            groupId = group.id,
-                            mainViewModel = mainViewModel,
-                            selectedGuid = selectedGuid,
-                            locateTarget = uiState.locateTarget,
-                            doubleColumnDisplay = doubleColumnDisplay,
-                            searchQuery = searchQuery,
-                            lazyListStates = lazyListStates,
-                            lazyGridStates = lazyGridStates,
+                            groupId = group.id, mainViewModel = mainViewModel, selectedGuid = selectedGuid,
+                            locateTarget = uiState.locateTarget, doubleColumnDisplay = doubleColumnDisplay,
+                            searchQuery = searchQuery, lazyListStates = lazyListStates, lazyGridStates = lazyGridStates,
                             onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
-                            onEditServer = { guid, profile ->
-                                if (!FreeSubscription.isFree(group.id)) {
-                                    onAction(MainAction.EditServer(guid, profile))
-                                }
-                            },
-                            onShareServer = { guid, profile ->
-                                if (!FreeSubscription.isFree(group.id)) {
-                                    shareTarget = Triple(guid, profile, false)
-                                }
-                            },
-                            onMoreServer = { guid, profile ->
-                                shareTarget = Triple(guid, profile, true)
-                            },
+                            onEditServer = { guid, profile -> if (!FreeSubscription.isFree(group.id)) onAction(MainAction.EditServer(guid, profile)) },
+                            onShareServer = { guid, profile -> if (!FreeSubscription.isFree(group.id)) shareTarget = Triple(guid, profile, false) },
+                            onMoreServer = { guid, profile -> shareTarget = Triple(guid, profile, true) },
                             onRemoveServer = removeServer,
                             onPingServer = { guid -> onAction(MainAction.TestServerRealPing(guid)) },
-                            usageInfo = group.usageInfo,
-                            groupTitle = group.remarks,
+                            usageInfo = group.usageInfo, groupTitle = group.remarks,
                             onOpenLink = { url -> onAction(MainAction.OpenSubscriptionLink(url)) },
-                            contentPadding = PaddingValues(
-                                start = 0.dp,
-                                top = 0.dp,
-                                end = 0.dp,
-                                bottom = 80.dp
-                            )
+                            contentPadding = PaddingValues(bottom = 80.dp)
                         )
                     }
                 }

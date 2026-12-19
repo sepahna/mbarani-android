@@ -5,6 +5,11 @@
     <string name="site_messages">Messages and support</string>
     <string name="site_notifications">Notifications</string>
     <string name="site_home">Home</string>
+    <string name="site_home_subtitle">Welcome to Barani</string>
+    <string name="site_manage_subscription">Manage</string>
+    <string name="site_subscription_page">Page</string>
+    <string name="site_qr">QR</string>
+    <string name="site_share">Share</string>
     <string name="site_plans">Plans</string>
     <string name="site_quick_access">Quick access</string>
     <string name="site_other_features">Other features</string>

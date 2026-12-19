@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -103,6 +104,8 @@ fun GroupPagerPage(
         mainViewModel.serverGroupState(groupId)
     }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
+    var showConnectionGuide by remember(groupId) { mutableStateOf(false) }
+    if (showConnectionGuide) ConnectionGuideDialog { showConnectionGuide = false }
     val canReorder = groupId.isNotEmpty() && searchQuery.isEmpty()
     val actions = remember(
         onSelectServer,
@@ -167,6 +170,13 @@ fun GroupPagerPage(
                 fallbackTitle = groupTitle,
                 onOpenLink = onOpenLink,
                 onRefresh = { mainViewModel.onAction(MainAction.UpdateGroupSubscription(groupId)) },
+                onAdd = { mainViewModel.onAction(MainAction.AddSubscription) },
+                onQr = { selectedGuid?.takeIf { guid -> groupState.rows.any { it.guid == guid } }
+                    ?.let { mainViewModel.onAction(MainAction.ShareQRCode(it)) } },
+                onShare = { selectedGuid?.takeIf { guid -> groupState.rows.any { it.guid == guid } }
+                    ?.let { mainViewModel.onAction(MainAction.ShareClipboard(it)) } },
+                onTutorial = { showConnectionGuide = true },
+                hasConfig = groupState.rows.isNotEmpty(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onSizeChanged { infoHeightPx = it.height }

@@ -31,4 +31,9 @@
     <string name="a8_confirm">اشتراک شمارهٔ %1$d روی این دستگاه دریافت و ذخیره شود؟ اشتراک بعد از خروج از حساب باقی می‌ماند.</string>
     <string name="a8_imported">اشتراک اضافه شد</string>
     <string name="a8_order_changed">وضعیت سفارش تغییر کرد. سفارش‌ها را بررسی کنید.</string>
+    <string name="a8_order_title">اشتراک شمارهٔ %1$d</string>
+    <string name="a8_order_meta">سفارش %1$d · %2$s</string>
+    <string name="a8_usage_summary">مصرف‌شده %1$s گیگابایت · باقی‌مانده %2$s گیگابایت</string>
+    <string name="a8_renew_preview">تمدید هنوز در این گردش آزمایشی آماده نیست.</string>
+    <string name="a8_plan_quota">حجم پلن %1$s گیگابایت · مصرف زنده در دسترس نیست</string>
 </resources>

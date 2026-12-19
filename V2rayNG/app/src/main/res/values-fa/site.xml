@@ -5,6 +5,11 @@
     <string name="site_messages">پیام‌ها و پشتیبانی</string>
     <string name="site_notifications">اعلان‌ها</string>
     <string name="site_home">خانه</string>
+    <string name="site_home_subtitle">به بارانی خوش آمدید</string>
+    <string name="site_manage_subscription">مدیریت</string>
+    <string name="site_subscription_page">صفحه</string>
+    <string name="site_qr">QR</string>
+    <string name="site_share">اشتراک‌گذاری</string>
     <string name="site_plans">پلن‌ها</string>
     <string name="site_quick_access">دسترسی سریع</string>
     <string name="site_other_features">امکانات دیگر</string>

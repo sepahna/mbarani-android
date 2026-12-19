@@ -3,6 +3,7 @@
     <string name="bridge_vpn">VPN</string>
     <string name="bridge_services">Services</string>
     <string name="bridge_account">Account</string>
+    <string name="bridge_orders">Orders</string>
     <string name="bridge_support">Support</string>
     <string name="bridge_mock_notice">Local demo data only — no real purchases or accounts.</string>
     <string name="bridge_announcement">Demo announcement: welcome to Alpha 2.</string>

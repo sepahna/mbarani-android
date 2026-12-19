@@ -143,17 +143,15 @@ internal fun CheckoutDraft(plan: SitePlan, account: AccountUi, send: (MainAction
     AlertDialog(onDismissRequest = close, title = { Text(plan.name) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!account.features.checkout || renewal != null || page == null) {
-                Text(stringResource(R.string.a8_preview), color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.a8_gated), color = MaterialTheme.colorScheme.primary)
             }
             if (account.busy) LinearProgressIndicator()
             account.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             if (sent) account.orderNumber?.let { Text(stringResource(R.string.a8_created, it)) }
             Text(stringResource(R.string.site_price, java.text.NumberFormat.getIntegerInstance().format(price)))
             FilterChip(renewal == null, { renewal = null }, { Text(stringResource(R.string.a8_new)) })
-            page?.orders?.filter { it.issued && !it.disabled && it.status == "approved" }?.forEach { order ->
-                FilterChip(renewal == order.id, { renewal = order.id }, {
-                    Text(stringResource(R.string.a8_renew) + " · " + order.title + " #" + order.id)
-                })
+            if (page?.orders?.any { it.issued && !it.disabled && it.status == "approved" } == true) {
+                Text(stringResource(R.string.a8_renew_preview), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             OutlinedTextField(coupon, { coupon = it.take(64) }, singleLine = true,
                 label = { Text(stringResource(R.string.a8_coupon)) })
@@ -163,7 +161,7 @@ internal fun CheckoutDraft(plan: SitePlan, account: AccountUi, send: (MainAction
             }
             if (coupon.isNotBlank() && quote == null) {
                 Text(stringResource(R.string.a8_unverified))
-                if (page != null && account.features.commerce) {
+                if (page != null && account.features.commerce && account.features.checkout && renewal == null) {
                     TextButton(enabled = !account.busy && !sent, onClick = {
                         send(AccountAction.Quote(plan.id, coupon.trim()))
                     }) { Text(stringResource(R.string.a8_validate)) }
@@ -193,7 +191,7 @@ internal fun CheckoutDraft(plan: SitePlan, account: AccountUi, send: (MainAction
             }
         }
     }, confirmButton = {
-        if (account.features.checkout && page != null && renewal == null && !sent) {
+        if (account.features.checkout && account.features.commerce && page != null && renewal == null && !sent) {
             Button(enabled = !account.busy && (coupon.isBlank() || quote != null) &&
                 (wallet || receipt != null || reference.trim().length >= 4), onClick = {
                 send(AccountAction.Purchase(CheckoutRequest(requestId, plan.id, wallet, coupon.trim(),

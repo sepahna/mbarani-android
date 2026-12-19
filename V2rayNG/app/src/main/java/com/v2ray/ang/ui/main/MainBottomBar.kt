@@ -207,7 +207,7 @@ private fun PowerPulse() {
 }
 
 @Composable
-private fun ConnectionGuideDialog(onDismiss: () -> Unit) {
+internal fun ConnectionGuideDialog(onDismiss: () -> Unit) {
     val scroll = rememberScrollState()
     Dialog(
         onDismissRequest = onDismiss,

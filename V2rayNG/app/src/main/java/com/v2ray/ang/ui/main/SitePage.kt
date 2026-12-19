@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,9 +113,18 @@ internal fun SitePage(
             val visible = data.plans.filter { category == null || category == it.category }
             if (visible.isEmpty()) item { Text(stringResource(R.string.site_empty)) }
             items(visible, key = { it.id }) { plan ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(data.categories.getValue(plan.category), style = MaterialTheme.typography.labelMedium)
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(Brush.linearGradient(listOf(
+                                BaraniSitePalette.teal.copy(alpha = if (LocalDarkTheme.current) 0.13f else 0.09f),
+                                MaterialTheme.colorScheme.surface,
+                                BaraniSitePalette.sky.copy(alpha = if (LocalDarkTheme.current) 0.10f else 0.06f),
+                            )))
+                            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(data.categories.getValue(plan.category), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary)
                         data.categoryBadges[plan.category]?.takeIf { it.isNotBlank() }?.let {
                             Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
@@ -131,9 +141,13 @@ internal fun SitePage(
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(stringResource(R.string.site_price, NumberFormat.getIntegerInstance().format(plan.price)),
-                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold)
                         if (!plan.available) Text(stringResource(R.string.site_unavailable))
-                        else CheckoutDraft(plan, account, onAccountAction)
+                        else if (account.features.checkout) CheckoutDraft(plan, account, onAccountAction)
+                        else SitePrimaryButton(stringResource(R.string.a8_checkout), Modifier.fillMaxWidth()) {
+                            onOpenAccount()
+                        }
                     }
                 }
             }
@@ -182,6 +196,8 @@ private fun SiteHomePage(
                         color = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.site_home), style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.site_home_subtitle), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = { onAction(ReadCatalog(true)) }, enabled = !state.loading) {
                     Text(stringResource(R.string.site_refresh))
@@ -234,8 +250,8 @@ private fun SiteHomePage(
             item(key = "section:${section.id}") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(section.title, style = MaterialTheme.typography.titleLarge)
-                    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 375)
-                        minOf(section.columns, 3) else section.columns
+                val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 375)
+                    minOf(section.columns, 3) else section.columns.coerceAtMost(4)
                     section.items.chunked(columns).forEach { rowItems ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             rowItems.forEach { item ->
@@ -251,10 +267,14 @@ private fun SiteHomePage(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.site_latest_articles), style = MaterialTheme.typography.titleLarge)
                 data.articles.take(6).forEach { article ->
-                    OutlinedCard(Modifier.fillMaxWidth().clickable {
+                    Card(Modifier.fillMaxWidth().clickable {
                         linkError = runCatching { browser.openUri("https://mbarani.ir${article.link}") }.isFailure
-                    }) {
-                        Text(article.title, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+                    }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.width(4.dp).heightIn(min = 28.dp).clip(RoundedCornerShape(4.dp))
+                                .background(Brush.verticalGradient(listOf(BaraniSitePalette.teal, BaraniSitePalette.sky))))
+                            Text(article.title, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                 }
             }
@@ -264,9 +284,9 @@ private fun SiteHomePage(
                 Text(stringResource(R.string.site_home_faq), style = MaterialTheme.typography.titleLarge)
                 data.help.forEach { faq ->
                     val id = faq.title + "|" + faq.body
-                    OutlinedCard(Modifier.fillMaxWidth().clickable {
+                    Card(Modifier.fillMaxWidth().clickable {
                         expandedFaq = if (expandedFaq == id) null else id
-                    }) {
+                    }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(faq.title, style = MaterialTheme.typography.titleSmall)
                             if (expandedFaq == id && faq.body.isNotBlank()) Text(faq.body,
