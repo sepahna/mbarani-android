@@ -169,7 +169,7 @@ private fun AccountContent(state: AccountUi, onAction: (MainAction) -> Unit, mod
                     if (state.features.renewal && !order.disabled && order.issued) OutlinedButton(
                         enabled = !state.busy, onClick = { renew = true }, modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.a8_renew)) }
-                    if (state.features.commerce && !order.disabled) OutlinedButton(
+                    if (!order.disabled && order.issued) OutlinedButton(
                         enabled = !state.busy, onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.a8_import, order.id)) }
                 }
