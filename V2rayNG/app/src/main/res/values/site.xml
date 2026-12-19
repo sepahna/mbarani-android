@@ -35,4 +35,8 @@
     <string name="site_price">%1$s toman</string>
     <string name="site_unavailable">Out of stock</string>
     <string name="site_old_price">Was %1$s toman</string>
+    <string name="site_top_users">Top users</string>
+    <string name="site_top_month">This month</string>
+    <string name="site_top_year">This year</string>
+    <string name="site_top_popular">Popular</string>
 </resources>

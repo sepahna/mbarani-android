@@ -1,8 +1,10 @@
 package com.v2ray.ang.handler
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -24,6 +26,8 @@ internal data class SiteQuickAccess(
 )
 internal data class SiteQuickSection(val id: String, val title: String, val columns: Int, val items: List<SiteQuickAccess>)
 internal data class SiteArticle(val title: String, val link: String)
+internal data class PublicLeader(val rank: Int, val name: String)
+internal data class PublicLeaderboard(val id: String, val entries: List<PublicLeader>)
 internal data class SiteCatalog(
     val categories: Map<Int, String> = emptyMap(),
     val categoryBadges: Map<Int, String> = emptyMap(),
@@ -33,6 +37,7 @@ internal data class SiteCatalog(
     val banners: List<SiteBanner> = emptyList(),
     val quickSections: List<SiteQuickSection> = emptyList(),
     val articles: List<SiteArticle> = emptyList(),
+    val leaderboards: List<PublicLeaderboard> = emptyList(),
     val incomplete: Boolean = false,
 )
 
@@ -81,6 +86,39 @@ internal object SitePublicApi {
 
     private fun JsonObject.str(k: String) = get(k)?.takeIf { it.isJsonPrimitive }
         ?.asString?.trim()?.take(4096).orEmpty()
+    private fun publicLeaders(reader: JsonReader): JsonArray {
+        val result = JsonArray()
+        reader.beginArray()
+        var index = 0
+        while (reader.hasNext()) {
+            if (index++ >= 10) {
+                reader.skipValue()
+                continue
+            }
+            var rank: Int? = null
+            var name = ""
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "rank" -> rank = if (reader.peek() == JsonToken.NUMBER) runCatching { reader.nextInt() }.getOrNull()
+                        else { reader.skipValue(); null }
+                    "name" -> name = if (reader.peek() == JsonToken.STRING) reader.nextString()
+                        .filterNot { it.isISOControl() || it.code in 0x202a..0x202e || it.code in 0x2066..0x2069 }
+                        .trim().take(60)
+                        else { reader.skipValue(); "" }
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            val safeRank = rank ?: continue
+            if (name.isNotBlank()) result.add(JsonObject().apply {
+                addProperty("rank", safeRank)
+                addProperty("name", name)
+            })
+        }
+        reader.endArray()
+        return result
+    }
     private fun JsonObject.text() = SiteText(str("title"), str("body"))
     private fun rows(json: String) = JsonParser.parseString(json).asJsonArray.map { it.asJsonObject }
     private fun JsonObject.active() = str("is_active") in setOf("1", "true")
@@ -118,7 +156,9 @@ internal object SitePublicApi {
             reader.beginObject()
             while (reader.hasNext()) {
                 val key = reader.nextName()
-                if (key in setOf("accordion", "hero_mode", "hero_slides", "carousel", "quick_sections", "blog")) {
+                if (key in setOf("top_users_month", "top_users_year", "top_users_popular")) {
+                    fields.add(key, publicLeaders(reader))
+                } else if (key in setOf("accordion", "hero_mode", "hero_slides", "carousel", "quick_sections", "blog")) {
                     fields.add(key, JsonParser.parseReader(reader))
                 } else reader.skipValue()
             }
@@ -160,8 +200,19 @@ internal object SitePublicApi {
             if (article.active() && title.isNotBlank() && link.startsWith("/") && !link.startsWith("//"))
                 SiteArticle(title, link) else null
         }
+        val leaderboards = listOf("month", "year", "popular").mapNotNull { period ->
+            val rows = fields.getAsJsonArray("top_users_$period")?.toList().orEmpty().take(10)
+            val entries = rows.mapNotNull { element ->
+                val person = element.asJsonObject
+                val rank = person.get("rank")?.takeIf { it.isJsonPrimitive }?.asInt ?: return@mapNotNull null
+                val name = person.str("name").take(60)
+                if (rank !in 1..100 || name.isBlank()) null else PublicLeader(rank, name)
+            }.distinctBy { it.rank }
+            if (entries.isEmpty()) null else PublicLeaderboard(period, entries)
+        }
         return SiteCatalog(banners = banners, help = fields.getAsJsonArray("accordion")
-            ?.toList().orEmpty().map { it.asJsonObject.text() }, quickSections = sections, articles = articles)
+            ?.toList().orEmpty().map { it.asJsonObject.text() }, quickSections = sections, articles = articles,
+            leaderboards = leaderboards)
     }
 
     suspend fun fetch(): SiteCatalog = coroutineScope {

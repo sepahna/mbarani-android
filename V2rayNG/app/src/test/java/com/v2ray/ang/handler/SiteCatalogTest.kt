@@ -61,6 +61,25 @@ class SiteCatalogTest {
         }
     }
 
+    @Test fun publicLeaderboardsKeepOnlyRankAndDisplayName() {
+        val catalog = SitePublicApi.home("""{
+            "top_users_month":[
+              {"rank":1,"name":"Public Name","user_id":1234,"mobile_masked":"0912***","avatar_url":"https://x.invalid/a","orders_count":8,"amount_total":9000},
+              {"rank":1,"name":"Duplicate rank","user_id":999},
+              {"rank":101,"name":"Out of range"},
+              {"rank":2,"name":"Second"},
+              {"rank":3,"name":"Bad\\u202eName"},
+              {"rank":1e99,"name":"Huge rank"}
+            ],
+            "top_users_year":[{"rank":"3","name":"Invalid rank type"}],
+            "top_users_popular":[{"rank":1,"name":"Popular"}]
+        }""")
+        assertEquals(listOf("month", "popular"), catalog.leaderboards.map { it.id })
+        assertEquals(listOf(PublicLeader(1, "Public Name"), PublicLeader(2, "Second"), PublicLeader(3, "BadName")),
+            catalog.leaderboards.first().entries)
+        assertEquals(listOf(PublicLeader(1, "Popular")), catalog.leaderboards.last().entries)
+    }
+
     @Test fun publicWebsiteContract() {
         if (System.getenv("BARANI_PUBLIC_SMOKE") != "1") return
         val data = runBlocking(Dispatchers.IO) { SitePublicApi.fetch() }

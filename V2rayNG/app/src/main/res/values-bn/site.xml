@@ -5,4 +5,8 @@
     <string name="site_qr">QR</string>
     <string name="site_share">??????</string>
     <string name="site_subscription_page">??????</string>
+    <string name="site_top_users">শীর্ষ ব্যবহারকারী</string>
+    <string name="site_top_month">এই মাসে</string>
+    <string name="site_top_year">এই বছরে</string>
+    <string name="site_top_popular">জনপ্রিয়</string>
 </resources>

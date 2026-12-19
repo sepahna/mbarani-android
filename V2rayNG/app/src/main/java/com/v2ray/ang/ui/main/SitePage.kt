@@ -167,6 +167,7 @@ private fun SiteHomePage(
     val browser = LocalUriHandler.current
     var linkError by remember { mutableStateOf(false) }
     var expandedFaq by rememberSaveable { mutableStateOf<String?>(null) }
+    var leaderboardPeriod by rememberSaveable { mutableStateOf("month") }
     fun open(item: com.v2ray.ang.handler.SiteQuickAccess) {
         when (item.id.lowercase()) {
             "plans" -> onSelectTab(2)
@@ -258,6 +259,33 @@ private fun SiteHomePage(
                                 key(item.id) { SiteQuickCard(item, Modifier.weight(1f)) { open(item) } }
                             }
                             repeat((columns - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        }
+        if (data.leaderboards.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.site_top_users), style = MaterialTheme.typography.titleLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        "month" to R.string.site_top_month,
+                        "year" to R.string.site_top_year,
+                        "popular" to R.string.site_top_popular,
+                    ).forEach { (period, label) ->
+                        val available = data.leaderboards.any { it.id == period }
+                        FilterChip(leaderboardPeriod == period, { leaderboardPeriod = period },
+                            { Text(stringResource(label)) }, enabled = available)
+                    }
+                }
+                data.leaderboards.firstOrNull { it.id == leaderboardPeriod }?.entries?.forEach { leader ->
+                    OutlinedCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("#${leader.rank}", color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(leader.name, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }

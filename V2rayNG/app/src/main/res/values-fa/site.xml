@@ -35,4 +35,8 @@
     <string name="site_price">%1$s تومان</string>
     <string name="site_unavailable">ناموجود</string>
     <string name="site_old_price">قیمت پیشین %1$s تومان</string>
+    <string name="site_top_users">کاربران برتر</string>
+    <string name="site_top_month">این ماه</string>
+    <string name="site_top_year">امسال</string>
+    <string name="site_top_popular">محبوب</string>
 </resources>

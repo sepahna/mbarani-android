@@ -5,4 +5,8 @@
     <string name="site_qr">QR</string>
     <string name="site_share">??????????</string>
     <string name="site_subscription_page">????????</string>
+    <string name="site_top_users">Лучшие пользователи</string>
+    <string name="site_top_month">В этом месяце</string>
+    <string name="site_top_year">В этом году</string>
+    <string name="site_top_popular">Популярные</string>
 </resources>

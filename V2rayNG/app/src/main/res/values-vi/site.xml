@@ -5,4 +5,8 @@
     <string name="site_qr">QR</string>
     <string name="site_share">Chia s?</string>
     <string name="site_subscription_page">Trang</string>
+    <string name="site_top_users">Người dùng hàng đầu</string>
+    <string name="site_top_month">Tháng này</string>
+    <string name="site_top_year">Năm nay</string>
+    <string name="site_top_popular">Phổ biến</string>
 </resources>

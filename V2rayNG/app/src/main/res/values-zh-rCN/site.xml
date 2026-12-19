@@ -5,4 +5,8 @@
     <string name="site_qr">???</string>
     <string name="site_share">??</string>
     <string name="site_subscription_page">??</string>
+    <string name="site_top_users">热门用户</string>
+    <string name="site_top_month">本月</string>
+    <string name="site_top_year">今年</string>
+    <string name="site_top_popular">热门</string>
 </resources>

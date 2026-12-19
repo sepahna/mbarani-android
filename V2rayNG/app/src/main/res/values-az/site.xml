@@ -5,4 +5,8 @@
     <string name="site_qr">QR</string>
     <string name="site_share">Payla?</string>
     <string name="site_subscription_page">S?hif?</string>
+    <string name="site_top_users">Ən yaxşı istifadəçilər</string>
+    <string name="site_top_month">Bu ay</string>
+    <string name="site_top_year">Bu il</string>
+    <string name="site_top_popular">Populyar</string>
 </resources>
