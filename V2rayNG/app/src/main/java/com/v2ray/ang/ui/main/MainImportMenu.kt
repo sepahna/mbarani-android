@@ -124,6 +124,8 @@ fun MoreMenuContent(onSelected: (MainMoreMenuAction) -> Unit) = AppDropdownMenuI
 
 @Composable
 fun ShareMethodDialog(
+    favorite: Boolean,
+    pinned: Boolean,
     guid: String,
     profile: ProfileItem,
     more: Boolean,
@@ -137,12 +139,19 @@ fun ShareMethodDialog(
         includeManagementActions = more,
         allowShareAndEdit = allowShareAndEdit,
     )
+    val star = if (favorite) R.string.star_remove else R.string.star_add
+    val pin = if (pinned) R.string.pin_remove else R.string.pin_add
+    val options = (if (more) listOf(star, pin) else emptyList()) + menuActions.map { it.labelRes }
     SelectListDialog(
-        options = menuActions,
-        optionText = { stringResource(it.labelRes) },
-        onSelected = { action ->
+        options = options,
+        optionText = { stringResource(it) },
+        onSelected = { label ->
             onDismiss()
-            when (action) {
+            if (label == star || label == pin) {
+                onAction(MainAction.ToggleMark(guid, pin = label == pin))
+                return@SelectListDialog
+            }
+            when (menuActions.first { it.labelRes == label }) {
                 ServerMenuAction.ShareQRCode -> onAction(MainAction.ShareQRCode(guid))
                 ServerMenuAction.ShareClipboard -> onAction(MainAction.ShareClipboard(guid))
                 ServerMenuAction.ShareFullContent -> onAction(MainAction.ShareFullContent(guid))

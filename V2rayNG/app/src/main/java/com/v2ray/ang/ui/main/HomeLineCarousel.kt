@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,17 +69,18 @@ fun HomeLineCarousel(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    var cardHeight by remember { mutableStateOf(0.dp) }
+    var cardHeight by remember(density.density, density.fontScale, androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp) { mutableStateOf(0.dp) }
+    val minimumCardHeight = (116f * density.fontScale.coerceAtLeast(1f)).dp
     val slideNames = listOf(
         stringResource(R.string.home_slide_line),
         stringResource(R.string.home_slide_speed),
-        "Connection Monitor",
-        "Traffic Overview",
+        stringResource(R.string.compact_monitor),
+        stringResource(R.string.compact_traffic),
     )
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         if (cardHeight == 0.dp) {
             HomeStatusStrip(
@@ -86,6 +88,7 @@ fun HomeLineCarousel(
                 onRefresh = onRefresh,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = minimumCardHeight)
                     .onSizeChanged { size ->
                         val measured = with(density) { size.height.toDp() }
                         if (measured > 0.dp) cardHeight = measured
@@ -175,8 +178,8 @@ private fun HomeSpeedTestCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -243,7 +246,7 @@ private fun SpeedMetric(
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             color = valueColor,
             maxLines = 1,

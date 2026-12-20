@@ -4,7 +4,10 @@ import java.util.UUID
 
 /** Main-thread request ownership; a late reply must not complete a newer test. */
 internal class MainTestRequests {
-    data class Bulk(val id: String, val groupId: String)
+    data class Bulk(val id: String, val groupId: String, val total: Int) {
+        val initialProgress: String get() = "0/$total"
+        val finalProgress: String get() = "$total/$total"
+    }
 
     private var current: String? = null
     var bulk: Bulk? = null
@@ -24,7 +27,7 @@ internal class MainTestRequests {
         current = null
     }
 
-    fun beginBulk(groupId: String): Bulk = Bulk(UUID.randomUUID().toString(), groupId).also { bulk = it }
+    fun beginBulk(groupId: String, total: Int = 0): Bulk = Bulk(UUID.randomUUID().toString(), groupId, total).also { bulk = it }
 
     fun hasSingleGuid(guid: String): Boolean = singles.containsValue(guid)
 

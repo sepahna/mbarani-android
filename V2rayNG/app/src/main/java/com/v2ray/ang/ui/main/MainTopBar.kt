@@ -4,6 +4,10 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -19,6 +23,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +36,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.ServerSortMode
@@ -46,6 +54,7 @@ import com.v2ray.ang.ui.compose.verticalScrollbar
 
 @Composable
 fun MainTopBar(
+    density: ListDensity,
     isLoading: Boolean,
     showSearch: Boolean,
     searchQuery: String,
@@ -71,6 +80,21 @@ fun MainTopBar(
     val isDarkTheme = LocalDarkTheme.current
     val addDescription = stringResource(R.string.acc_add)
 
+    var showDensity by remember { mutableStateOf(false) }
+    if (showDensity) {
+        com.v2ray.ang.ui.compose.SelectListDialog(
+            title = stringResource(R.string.list_display),
+            options = ListDensity.entries,
+            optionText = { stringResource(it.label) },
+            selectedOption = density,
+            showRadio = true,
+            onDismiss = { showDensity = false },
+            onSelected = {
+                showDensity = false
+                onAction(MainAction.SetDensity(it))
+            }
+        )
+    }
     AppTopBar(
         title = "",
         onBackClick = {},
@@ -85,6 +109,7 @@ fun MainTopBar(
             Box(modifier = Modifier.wrapContentSize(Alignment.TopCenter)) {
                 CenterAddButton(
                     description = addDescription,
+                    label = stringResource(R.string.compact_add),
                     onClick = {
                         importMenuExpanded = false
                         showImportMenu = true
@@ -122,15 +147,16 @@ fun MainTopBar(
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BarIcon(R.drawable.ic_menu_24dp, stringResource(R.string.acc_open_menu), onMenuClick)
+                    BarIcon(R.drawable.ic_menu_24dp, stringResource(R.string.acc_open_menu), stringResource(R.string.compact_menu), onMenuClick)
                     BarIcon(
                         if (isDarkTheme) R.drawable.ic_sun_24dp else R.drawable.ic_moon_24dp,
-                        stringResource(R.string.acc_toggle_theme)
+                        stringResource(R.string.acc_toggle_theme),
+                        stringResource(R.string.compact_theme)
                     ) {
                         ThemeManager.setThemeMode(if (isDarkTheme) "1" else "2")
                     }
                     Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
-                        BarIcon(R.drawable.ic_sort_24dp, stringResource(R.string.acc_sort_servers)) {
+                        BarIcon(R.drawable.ic_sort_24dp, stringResource(R.string.acc_sort_servers), stringResource(R.string.compact_sort)) {
                             showSortMenu = true
                         }
                         DropdownMenu(
@@ -158,10 +184,19 @@ fun MainTopBar(
                                     onAction(MainAction.SortServers(mode))
                                 }
                             )
+                            androidx.compose.material3.HorizontalDivider()
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(stringResource(R.string.list_display)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.ic_list_density), null) },
+                                onClick = {
+                                    showSortMenu = false
+                                    showDensity = true
+                                }
+                            )
                         }
                     }
                     Box(modifier = Modifier.wrapContentSize(Alignment.TopStart)) {
-                        BarIcon(R.drawable.ic_more_vert_24dp, stringResource(R.string.acc_more)) {
+                        BarIcon(R.drawable.ic_more_vert_24dp, stringResource(R.string.acc_more), stringResource(R.string.compact_more)) {
                             showMenu = true
                         }
                         DropdownMenu(
@@ -185,18 +220,19 @@ fun MainTopBar(
         },
         actions = {
             if (!showSearch) {
-                BarIcon(R.drawable.ic_channel_24dp, channelTitle) {
+                BarIcon(R.drawable.ic_channel_24dp, channelTitle, stringResource(R.string.compact_channel)) {
                     onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/channel/", channelTitle))
                 }
-                BarIcon(R.drawable.ic_cart_24dp, buyTitle) {
+                BarIcon(R.drawable.ic_cart_24dp, buyTitle, stringResource(R.string.compact_buy)) {
                     onAction(MainAction.OpenSite("${AppConfig.SITE_URL}/plans", buyTitle))
                 }
-                BarIcon(R.drawable.ic_search_24dp, stringResource(R.string.acc_search)) {
+                BarIcon(R.drawable.ic_search_24dp, stringResource(R.string.acc_search), stringResource(R.string.compact_search)) {
                     onSearchToggle(true)
                 }
                 BarIcon(
                     R.drawable.ic_gauge_24dp,
-                    stringResource(R.string.title_real_ping_all_server)
+                    stringResource(R.string.title_real_ping_all_server),
+                    stringResource(R.string.compact_ping)
                 ) {
                     onAction(MainAction.TestRealAllServers)
                 }
@@ -206,51 +242,61 @@ fun MainTopBar(
 }
 
 @Composable
-private fun CenterAddButton(
-    description: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .semantics {
-                role = Role.Button
-                contentDescription = description
-            }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_add_24dp),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(24.dp)
-        )
-    }
+private fun CenterAddButton(description: String, label: String, onClick: () -> Unit) {
+    LabeledBarIcon(R.drawable.ic_add_24dp, description, label, highlighted = true, onClick = onClick)
 }
 
 @Composable
-private fun BarIcon(
+private fun BarIcon(@DrawableRes iconRes: Int, description: String, label: String, onClick: () -> Unit) {
+    LabeledBarIcon(iconRes, description, label, onClick = onClick)
+}
+
+@Composable
+private fun LabeledBarIcon(
     @DrawableRes iconRes: Int,
     description: String,
-    onClick: () -> Unit
+    label: String,
+    highlighted: Boolean = false,
+    onClick: () -> Unit,
 ) {
-    Box(
+    // All nine actions share the available width on narrow phones.
+    val slotWidth = ((LocalConfiguration.current.screenWidthDp - 24) / 9f).coerceIn(28f, 44f).dp
+    Column(
         modifier = Modifier
-            .size(40.dp)
-            .semantics {
+            .width(slotWidth)
+            .height(52.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = description
             }
             .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(24.dp)
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (highlighted) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = if (highlighted) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Text(
+            text = label,
+            fontSize = 9.sp,
+            lineHeight = 12.sp,
+            letterSpacing = 0.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
 }

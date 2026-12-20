@@ -120,7 +120,27 @@ class MainViewModel(
     private val initialPageReady = CompletableDeferred<Unit>()
 
     // ---------- Service events ----------
+    private val preferenceMutex = Mutex()
+    private val preferences = MutableStateFlow(ServerPreferences())
+    internal val serverPreferences = preferences.asStateFlow()
+
+    private fun updatePreferences(change: (ServerPreferences) -> ServerPreferences) {
+        viewModelScope.launch {
+            preferenceMutex.withLock {
+                val previous = preferences.value
+                val next = change(previous)
+                withContext(ioDispatcher) { next.save(previous) }
+                preferences.value = next
+            }
+        }
+    }
+
     init {
+        viewModelScope.launch {
+            preferenceMutex.withLock {
+                preferences.value = withContext(ioDispatcher) { ServerPreferences.load() }
+            }
+        }
         collectServiceEvents()
         setupGroupTab()
     }
@@ -260,6 +280,7 @@ class MainViewModel(
             status.progress
         )
 
+        is MainStatus.TestFinished -> dataSource.getString(R.string.compact_tests_finished, status.progress)
         is MainStatus.ConnectionTest -> formatConnectionTestResult(status.result)
     }
 
@@ -307,6 +328,8 @@ class MainViewModel(
     // ---------- Action handler ----------
     fun onAction(action: MainAction) {
         when (action) {
+            is MainAction.SetDensity -> updatePreferences { it.copy(density = action.value) }
+            is MainAction.ToggleMark -> updatePreferences { it.toggle(action.guid, action.pin) }
             MainAction.Initialize -> initialize()
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
@@ -898,6 +921,10 @@ class MainViewModel(
     }
 
     fun updateSelectedGuid(guid: String) {
+        if (guid != uiState.value.selectedGuid && _homeLine.value.throughVpn) {
+            lineLookupJob?.cancel()
+            _homeLine.update { it.awaitingEndpoint() }
+        }
         dataSource.setSelectServer(guid)
         _uiState.update { it.copy(selectedGuid = guid) }
     }
@@ -1023,17 +1050,17 @@ class MainViewModel(
                 }
             )
         }
-        val request = testRequests.beginBulk(groupId)
+        val request = testRequests.beginBulk(groupId, serverGuids.size)
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
-            serverGuids = if (keywordFilter.isNotEmpty()) serverGuids else emptyList(),
+            serverGuids = serverGuids,
             onlyTcp = onlyTcp
         )
         _uiState.update {
             it.copy(
                 isTesting = true,
-                status = MainStatus.Testing
+                status = MainStatus.TestProgress(request.initialProgress)
             )
         }
         bulkTestJob = viewModelScope.launch {
@@ -1114,8 +1141,13 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String) {
-        if (testRequests.completeBulk(requestId) == null) return
-        resetTestStatus()
+        val request = testRequests.completeBulk(requestId) ?: return
+        _uiState.update {
+            it.copy(
+                isTesting = testRequests.isTesting,
+                status = if (testRequests.isTesting) MainStatus.Testing else MainStatus.TestFinished(request.finalProgress)
+            )
+        }
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
@@ -1154,13 +1186,13 @@ class MainViewModel(
                 else if (running) MainStatus.Connected else MainStatus.Disconnected
             )
         }
-        syncHomeLine(running)
+        syncHomeLine(running, restarted = running && clearTestingText)
     }
 
-    private fun syncHomeLine(running: Boolean) {
+    private fun syncHomeLine(running: Boolean, restarted: Boolean) {
         val current = _homeLine.value
-        if (current.throughVpn == running && (current.ipAddress != null || current.checking)) return
-        val switched = current.throughVpn != running
+        if (!restarted && current.throughVpn == running && (current.ipAddress != null || current.checking)) return
+        val switched = restarted || current.throughVpn != running
         _homeLine.update { state ->
             val reset = if (switched) state.clearedTraffic() else state
             reset.copy(
@@ -1177,9 +1209,11 @@ class MainViewModel(
         val throughVpn = _homeLine.value.throughVpn
         lineLookupJob?.cancel()
         _homeLine.update { it.copy(checking = true) }
-        lineLookupJob = viewModelScope.launch(ioDispatcher) {
+        lineLookupJob = viewModelScope.launch {
             if (settle && throughVpn) delay(700)
-            val endpoint = runCatching { dataSource.lookupPublicEndpoint(throughVpn) }
+            val endpoint = runCatching {
+                withContext(ioDispatcher) { dataSource.lookupPublicEndpoint(throughVpn) }
+            }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
                     LogUtil.e(AppConfig.TAG, "Home line lookup failed, throughVpn=$throughVpn", error)
@@ -1189,8 +1223,8 @@ class MainViewModel(
             _homeLine.update { state ->
                 state.copy(
                     checking = false,
-                    ipAddress = endpoint?.ipAddress ?: state.ipAddress,
-                    countryCode = endpoint?.country ?: state.countryCode,
+                    ipAddress = endpoint?.ipAddress,
+                    countryCode = endpoint?.country,
                 )
             }
         }

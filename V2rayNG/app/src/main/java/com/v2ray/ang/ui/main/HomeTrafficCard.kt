@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.v2ray.ang.R
 import com.v2ray.ang.util.TrafficLedger
 import com.v2ray.ang.extension.toTrafficString
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -42,14 +44,28 @@ fun HomeTrafficCard(modifier: Modifier = Modifier, active: Boolean = true) {
     val accent = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.15f)
     Surface(modifier=modifier, shape=RoundedCornerShape(20.dp), color=MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.padding(10.dp), verticalArrangement=Arrangement.spacedBy(3.dp)) {
-            Text("Traffic Overview", style=MaterialTheme.typography.labelLarge)
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            val yesterday = series[1].getOrNull(5)?.total ?: 0L
+            val difference = dailyDifference(totals[0].total, yesterday)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.compact_traffic), Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val value = if (difference == null) "—" else yesterday.toTrafficString()
+                val change = when {
+                    difference == null -> ""
+                    difference == 0L -> "  ="
+                    difference > 0 -> "  ↑ " + difference.toTrafficString()
+                    else -> "  ↓ " + (-difference).toTrafficString()
+                }
+                Text(stringResource(R.string.yesterday_usage) + " " + value + change,
+                    style = MaterialTheme.typography.labelSmall, maxLines = 1, color = accent)
+            }
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                listOf("Today","Week","Month").forEachIndexed { i,label ->
+                listOf(stringResource(R.string.compact_today),stringResource(R.string.compact_week),stringResource(R.string.compact_month)).forEachIndexed { i,label ->
                     Surface(modifier=Modifier.weight(1f).clickable { period=i }, shape=RoundedCornerShape(8.dp), color=if(period==i) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.padding(5.dp)) {
+                        Column(Modifier.padding(horizontal = 4.dp, vertical = 1.dp)) {
                             Text(label, style=MaterialTheme.typography.labelSmall)
-                            Text(totals[i].total.toTrafficString(), style=MaterialTheme.typography.labelLarge, maxLines=1, overflow=TextOverflow.Ellipsis)
+                            Text(totals[i].total.toTrafficString(), style=MaterialTheme.typography.labelMedium, maxLines=1, overflow=TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -75,8 +91,8 @@ fun HomeTrafficCard(modifier: Modifier = Modifier, active: Boolean = true) {
                 }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text(listOf("00:00","6 days ago","Day 1")[period],style=MaterialTheme.typography.labelSmall)
-                Text("Today",style=MaterialTheme.typography.labelSmall)
+                Text(stringResource(listOf(R.string.compact_midnight,R.string.compact_six_days,R.string.compact_day_one)[period]),style=MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.compact_today),style=MaterialTheme.typography.labelSmall)
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 Text("↓ "+totals[period].down.toTrafficString(),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
@@ -85,3 +101,7 @@ fun HomeTrafficCard(modifier: Modifier = Modifier, active: Boolean = true) {
         }
     }
 }
+
+// RC2 does not create records for idle days. Do not infer a baseline from missing data.
+internal fun dailyDifference(today: Long, yesterday: Long): Long? =
+    if (yesterday > 0) today - yesterday else null

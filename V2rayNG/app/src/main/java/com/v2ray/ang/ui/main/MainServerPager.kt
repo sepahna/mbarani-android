@@ -3,15 +3,18 @@ package com.v2ray.ang.ui.main
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -51,7 +54,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -92,7 +94,6 @@ fun GroupPagerPage(
     onEditServer: (String, ProfileItem) -> Unit,
     onShareServer: (String, ProfileItem) -> Unit,
     onMoreServer: (String, ProfileItem) -> Unit,
-    onRemoveServer: (String, String) -> Unit,
     onPingServer: (String) -> Unit,
     usageInfo: SubscriptionUsageInfo?,
     groupTitle: String,
@@ -103,21 +104,25 @@ fun GroupPagerPage(
         mainViewModel.serverGroupState(groupId)
     }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
+    val preferences by mainViewModel.serverPreferences.collectAsStateWithLifecycle()
+    val displayed = remember(groupState.rows, preferences.pins) {
+        preferences.ordered(groupState.rows) { it.guid }
+    }
     val canReorder = groupId.isNotEmpty() && searchQuery.isEmpty()
     val actions = remember(
+        preferences,
         onSelectServer,
         onEditServer,
         onShareServer,
         onMoreServer,
-        onRemoveServer,
         onPingServer,
     ) {
         ServerRowActions(
+            preferences = preferences,
             select = onSelectServer,
             edit = onEditServer,
             share = onShareServer,
             more = onMoreServer,
-            remove = onRemoveServer,
             ping = onPingServer,
         )
     }
@@ -145,7 +150,7 @@ fun GroupPagerPage(
             )
         } else {
             ServerListPage(
-                rows = groupState.rows,
+                rows = displayed,
                 selectedGuid = selectedGuid,
                 locateTarget = locateTarget?.takeIf { it.groupId == groupId },
                 canReorder = canReorder,
@@ -156,7 +161,13 @@ fun GroupPagerPage(
                 actions = actions,
                 onLocateHandled = { mainViewModel.onAction(MainAction.LocateHandled) },
                 onMoveServer = { fromIndex, toIndex ->
-                    mainViewModel.moveServer(groupId, fromIndex, toIndex)
+                    val from = displayed.getOrNull(fromIndex)
+                    val to = displayed.getOrNull(toIndex)
+                    if (from != null && to != null && (from.guid in preferences.pins) == (to.guid in preferences.pins)) {
+                        mainViewModel.moveServer(groupId,
+                            groupState.rows.indexOfFirst { it.guid == from.guid },
+                            groupState.rows.indexOfFirst { it.guid == to.guid })
+                    }
                 },
                 contentPadding = listPadding
             )
@@ -225,11 +236,11 @@ private fun FreeGroupEmptyState(
 }
 
 private class ServerRowActions(
+    val preferences: ServerPreferences,
     val select: (String) -> Unit,
     val edit: (String, ProfileItem) -> Unit,
     val share: (String, ProfileItem) -> Unit,
     val more: (String, ProfileItem) -> Unit,
-    val remove: (String, String) -> Unit,
     val ping: (String) -> Unit,
 )
 
@@ -423,6 +434,8 @@ private fun ServerListItem(
     allowShareAndEdit: Boolean,
     actions: ServerRowActions
 ) {
+    val preferences = actions.preferences
+    val markerColor = MaterialTheme.colorScheme.primary
     val testResult = when {
         row.testDelayMillis == 0L -> ""
         row.testDelayMillis < 0L -> "—"
@@ -437,7 +450,13 @@ private fun ServerListItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
+            .drawBehind {
+                if (isSelected) {
+                    val x = if (layoutDirection == LayoutDirection.Ltr) 6.dp.toPx() else size.width - 10.dp.toPx()
+                    val inset = 10.dp.toPx()
+                    drawRect(markerColor, Offset(x, inset), Size(4.dp.toPx(), (size.height - 2 * inset).coerceAtLeast(0f)))
+                }
+            }
             .semantics {
                 if (selectedStateDescription != null) {
                     stateDescription = selectedStateDescription
@@ -445,32 +464,39 @@ private fun ServerListItem(
             }
             .clickable { actions.select(row.guid) }
     ) {
-        Box(
-            Modifier
-                .width(10.dp)
-                .fillMaxHeight()
-        ) {
-            if (isSelected) {
-                Row {
-                    Spacer(Modifier.width(6.dp))
-                    Box(
-                        Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .padding(vertical = 10.dp)
-                            .background(MaterialTheme.colorScheme.primary)
-                    )
+        Spacer(Modifier.width(10.dp))
+
+        if (preferences.density != ListDensity.Normal) {
+            Row(Modifier.weight(1f).heightIn(min = 48.dp).padding(start = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = if (preferences.density == ListDensity.Compact) 10.dp else 2.dp)) {
+                    ServerName(row, preferences, Modifier.fillMaxWidth())
+                    if (preferences.density == ListDensity.Compact) {
+                        val subtitle = when {
+                            row.statistics.isBlank() -> row.typeDescription
+                            row.typeDescription.isBlank() -> row.statistics
+                            else -> "${row.typeDescription} · ${row.statistics}"
+                        }
+                        Text(subtitle,
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Text(testResult, Modifier.clickable { actions.ping(row.guid) }.padding(horizontal = 4.dp),
+                    color = pingColor, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                IconButton(onClick = { actions.more(row.guid, row.profile) }) {
+                    Icon(painterResource(R.drawable.ic_more_vert_24dp), stringResource(R.string.acc_more))
                 }
             }
+            return@Row
         }
-
         Column(
             Modifier
                 .weight(1f)
                 .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                ServerName(row, preferences, Modifier.weight(1f))
                 if (doubleColumnDisplay) {
                     IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
                         Icon(
@@ -503,10 +529,10 @@ private fun ServerListItem(
                             )
                         }
                     }
-                    IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
+                    IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
                         Icon(
-                            painterResource(R.drawable.ic_delete_24dp),
-                            stringResource(R.string.acc_delete),
+                            painterResource(R.drawable.ic_more_vert_24dp),
+                            stringResource(R.string.acc_more),
                             Modifier.size(24.dp)
                         )
                     }
@@ -601,5 +627,18 @@ internal suspend fun PagerState.navigateToPageOptimized(
         animateScrollToPage(target)
     } else {
         scrollToPage(target)
+    }
+}
+
+@Composable
+private fun ServerName(row: ServerRowUiModel, preferences: ServerPreferences, modifier: Modifier) {
+    val normal = preferences.density == ListDensity.Normal
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (row.guid in preferences.pins) Icon(painterResource(R.drawable.ic_server_pin), stringResource(R.string.pin_remove),
+            Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        if (row.guid in preferences.stars) Icon(painterResource(R.drawable.ic_server_star), stringResource(R.string.star_remove),
+            Modifier.size(16.dp), tint = androidx.compose.ui.graphics.Color(0xFFE6A321))
+        Text(row.remarks, style = if (normal) MaterialTheme.typography.bodyLarge
+            else MaterialTheme.typography.bodyMedium, maxLines = if (normal) 2 else 1, overflow = TextOverflow.Ellipsis)
     }
 }

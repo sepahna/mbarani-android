@@ -261,7 +261,7 @@ class MainRepository(
     }
 
     override fun lookupPublicEndpoint(throughProxy: Boolean): SpeedtestManager.RemoteEndpointInfo? =
-        if (throughProxy) SpeedtestManager.getRemoteIPInfo() else SpeedtestManager.getDirectIPInfo()
+        if (throughProxy) SpeedtestManager.getHomeProxyEndpoint() else SpeedtestManager.getDirectIPInfo()
 
     override fun testCurrentServerRealPing(requestId: String) {
         MessageHelper.sendMsg2ServiceForResult(app, AppConfig.MSG_MEASURE_DELAY, requestId) { handled ->

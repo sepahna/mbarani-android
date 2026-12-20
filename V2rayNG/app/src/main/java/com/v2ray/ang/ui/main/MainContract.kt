@@ -11,6 +11,7 @@ sealed interface MainStatus {
     data object Connected : MainStatus
     data object Testing : MainStatus
     data class TestProgress(val progress: String) : MainStatus
+    data class TestFinished(val progress: String) : MainStatus
     data class ConnectionTest(val result: ConnectionTestResult) : MainStatus
 }
 
@@ -34,6 +35,8 @@ data class MainUiState(
  * All possible user interaction intents
  */
 sealed interface MainAction {
+    data class SetDensity(val value: ListDensity) : MainAction
+    data class ToggleMark(val guid: String, val pin: Boolean) : MainAction
     data object Initialize : MainAction
     data object RefreshGroups : MainAction
     data object ToggleService : MainAction

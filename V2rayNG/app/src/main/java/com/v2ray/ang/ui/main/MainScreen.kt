@@ -47,6 +47,7 @@ fun MainScreen(
     onAction: (MainAction) -> Unit,
     onNavigate: (MainDestination) -> Unit,
 ) {
+    val preferences by mainViewModel.serverPreferences.collectAsStateWithLifecycle()
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
@@ -138,6 +139,8 @@ fun MainScreen(
     if (shareTarget != null) {
         val (guid, profile, more) = shareTarget!!
         ShareMethodDialog(
+            favorite = guid in preferences.stars,
+            pinned = guid in preferences.pins,
             guid = guid,
             profile = profile,
             more = more,
@@ -229,6 +232,7 @@ fun MainScreen(
             contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
             topBar = {
                 MainTopBar(
+                    density = preferences.density,
                     isLoading = isLoading,
                     showSearch = showSearch,
                     searchQuery = searchQuery,
@@ -333,7 +337,6 @@ fun MainScreen(
                             onMoreServer = { guid, profile ->
                                 shareTarget = Triple(guid, profile, true)
                             },
-                            onRemoveServer = removeServer,
                             onPingServer = { guid -> onAction(MainAction.TestServerRealPing(guid)) },
                             usageInfo = group.usageInfo,
                             groupTitle = group.remarks,
