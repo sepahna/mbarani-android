@@ -3,7 +3,7 @@
     <string name="a8_order_meta">Sifari? #%1$d ? %2$s</string>
     <string name="a8_order_title">Abun?lik #%1$d</string>
     <string name="a8_plan_quota">Plan h?cmi %1$s GB ? canl? istifad? m?vcud deyil</string>
-    <string name="a8_usage_summary">?stifad? %1$s GB ? qal?q %2$s GB</string>
+    <string name="a8_usage_summary">İstifadə %1$s GB · qalıq %2$s GB</string>
     <string name="a8_get_link">Xidmət linkini al</string>
     <string name="a8_copy_link">Linki kopyala</string>
     <string name="a8_qr_link">QR kod</string>
