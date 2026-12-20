@@ -44,7 +44,10 @@ internal fun ChannelDialog(close: () -> Unit) {
         failed = result.isFailure
     }
     playing?.let { url ->
-        ChannelPlayback(url) { playing = null }
+        ChannelPlayback(url, { playing = null }) {
+            playing = null
+            if (runCatching { browser.openUri(url) }.isFailure) failed = true
+        }
         return
     }
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.a7_channel)) },
@@ -60,20 +63,37 @@ internal fun ChannelDialog(close: () -> Unit) {
                 if (loading) item { LinearProgressIndicator() }
                 if (failed) item { Text(stringResource(R.string.site_failed)) }
                 if (!loading && !failed && posts.isNullOrEmpty()) item { Text(stringResource(R.string.site_empty)) }
-                items(posts.orEmpty()) { post ->
+                items(posts.orEmpty(), key = { if (it.id > 0) it.id else it.hashCode() }) { post ->
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp)) {
-                            post.mediaUrl?.let { url ->
-                                if (url.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp")) {
-                                    AsyncImage(url, post.kind, Modifier.fillMaxWidth().height(160.dp))
-                                }
-                                TextButton(onClick = {
-                                    if (url.substringAfterLast('.').lowercase() in setOf("mp4", "webm", "mp3", "m4a")) {
-                                        playing = url
-                                    } else if (runCatching { browser.openUri(url) }.isFailure) failed = true
-                                }) { Text(stringResource(R.string.a8_media)) }
-                            }
                             if (post.body.isNotBlank()) Text(post.body)
+                            val image = post.thumbnail ?: post.poster ?: post.mediaUrl?.takeIf {
+                                post.mediaType == "image" || it.substringAfterLast('.').lowercase() in setOf("jpg", "jpeg", "png", "webp")
+                            }
+                            image?.let { source ->
+                                val description = post.mediaName.ifBlank { post.body.take(80) }
+                                    .ifBlank { stringResource(R.string.a8_media) }
+                                AsyncImage(source, description,
+                                    Modifier.fillMaxWidth().heightIn(max = 300.dp))
+                            }
+                            post.mediaUrl?.let { url ->
+                                if (post.mediaType == "audio" || post.mediaType == "video" ||
+                                    url.substringAfterLast('.').lowercase() in setOf("mp4", "webm", "mp3", "m4a", "mov")) {
+                                    TextButton(onClick = { playing = url }) {
+                                        Text(stringResource(R.string.a8_media) + post.mediaName.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty())
+                                    }
+                                }
+                            }
+                            if (post.reactions.isNotEmpty()) {
+                                Text(post.reactions.joinToString("   ") { "${it.emoji} ${it.count}" },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            post.moreUrl?.let { url ->
+                                TextButton(onClick = { if (runCatching { browser.openUri(url) }.isFailure) failed = true }) {
+                                    Text(stringResource(R.string.a8_full))
+                                }
+                            }
                         }
                     }
                 }
@@ -88,7 +108,7 @@ internal fun ChannelDialog(close: () -> Unit) {
 }
 
 @Composable
-private fun ChannelPlayback(url: String, close: () -> Unit) {
+private fun ChannelPlayback(url: String, close: () -> Unit, openExternally: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var failed by remember(url) { mutableStateOf(false) }
@@ -105,7 +125,10 @@ private fun ChannelPlayback(url: String, close: () -> Unit) {
     }
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.a8_media)) },
         text = {
-            if (failed) Text(stringResource(R.string.site_failed))
+            if (failed) Column {
+                Text(stringResource(R.string.site_failed))
+                TextButton(onClick = openExternally) { Text(stringResource(R.string.a8_full)) }
+            }
             else AndroidView(modifier = Modifier.fillMaxWidth().height(220.dp), factory = {
                 video.apply {
                     setMediaController(MediaController(context))

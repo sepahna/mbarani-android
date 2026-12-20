@@ -61,6 +61,28 @@ class SiteCatalogTest {
         }
     }
 
+    @Test fun channelPreservesSupportedMediaAndDropsUntrustedMetadata() {
+        val posts = SitePublicApi.parseChannel("""{"posts":[
+            {"id":7,"kind":"video","body":"Clip","media_type":"video","media_name":"clip.mov",
+             "media_url":"/uploads/channel/clip.mov","media_poster":"/uploads/channel/poster.jpg",
+             "media_thumb":"data:image/jpeg;base64,QUJD","more_url":"https://mbarani.ir/market",
+             "reactions":[{"emoji":"❤","count":2},{"emoji":"x","count":-1}]},
+            {"id":8,"kind":"photo","body":"No external media","media_type":"image","media_url":"https://evil.example/x.jpg",
+             "media_poster":"//evil.example/p.jpg","media_thumb":"data:text/html;base64,PHNjcmlwdD4=",
+             "more_url":"https://mbarani.ir.evil.invalid/market"}
+        ]}""")
+        assertEquals(2, posts.size)
+        assertEquals("https://mbarani.ir/uploads/channel/clip.mov", posts[0].mediaUrl)
+        assertEquals("https://mbarani.ir/uploads/channel/poster.jpg", posts[0].poster)
+        assertEquals("data:image/jpeg;base64,QUJD", posts[0].thumbnail)
+        assertEquals("https://mbarani.ir/market", posts[0].moreUrl)
+        assertEquals(listOf(SitePublicApi.ChannelReaction("❤", 2)), posts[0].reactions)
+        assertNull(posts[1].mediaUrl)
+        assertNull(posts[1].poster)
+        assertNull(posts[1].thumbnail)
+        assertNull(posts[1].moreUrl)
+    }
+
     @Test fun publicLeaderboardsKeepOnlyRankAndDisplayName() {
         val catalog = SitePublicApi.home("""{
             "top_users_month":[
