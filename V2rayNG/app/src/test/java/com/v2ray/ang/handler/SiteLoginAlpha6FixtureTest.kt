@@ -16,7 +16,8 @@ import java.util.Base64
 class SiteLoginAlpha6FixtureTest {
     @Test
     fun purchaseCouponApprovalAndDeliveryUseSyntheticAlpha6Contract() {
-        assumeTrue(System.getenv("BARANI_ALPHA6_FIXTURE") == "1")
+        assumeTrue(System.getenv("BARANI_ALPHA8_FIXTURE") == "1" ||
+            System.getenv("BARANI_ALPHA6_FIXTURE") == "1")
         val clock = mockStatic(SystemClock::class.java)
         clock.`when`<Long> { SystemClock.elapsedRealtime() }.thenReturn(1_000L)
         try {

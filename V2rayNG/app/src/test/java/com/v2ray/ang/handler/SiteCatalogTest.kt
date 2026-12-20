@@ -107,8 +107,8 @@ class SiteCatalogTest {
               {"rank":1,"name":"Duplicate rank","user_id":999},
               {"rank":101,"name":"Out of range"},
               {"rank":2,"name":"Second"},
-              {"rank":3,"name":"Bad\\u202eName"},
-              {"rank":1e99,"name":"Huge rank"}
+              {"rank":1e99,"name":"Huge rank"},
+              {"rank":3,"name":"Bad\u202eName"}
             ],
             "top_users_year":[{"rank":"3","name":"Invalid rank type"}],
             "top_users_popular":[{"rank":1,"name":"Popular"}]

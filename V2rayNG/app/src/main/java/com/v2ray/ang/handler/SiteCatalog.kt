@@ -137,7 +137,7 @@ internal object SitePublicApi {
             reader.beginObject()
             while (reader.hasNext()) {
                 when (reader.nextName()) {
-                    "rank" -> rank = if (reader.peek() == JsonToken.NUMBER) runCatching { reader.nextInt() }.getOrNull()
+                    "rank" -> rank = if (reader.peek() == JsonToken.NUMBER) reader.nextString().toIntOrNull()
                         else { reader.skipValue(); null }
                     "name" -> name = if (reader.peek() == JsonToken.STRING) reader.nextString()
                         .filterNot { it.isISOControl() || it.code in 0x202a..0x202e || it.code in 0x2066..0x2069 }
