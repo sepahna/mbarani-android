@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="site_stories">Hekayələr</string>
     <string name="site_home_subtitle">Barani-y? xo? g?lmisiniz</string>
-    <string name="site_manage_subscription">?dar? et</string>
+    <string name="site_manage_subscription">İdarə et</string>
     <string name="site_qr">QR</string>
     <string name="site_share">Payla?</string>
     <string name="site_subscription_page">S?hif?</string>

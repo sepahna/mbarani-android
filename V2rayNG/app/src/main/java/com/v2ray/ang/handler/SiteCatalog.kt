@@ -26,6 +26,8 @@ internal data class SiteQuickAccess(
 )
 internal data class SiteQuickSection(val id: String, val title: String, val columns: Int, val items: List<SiteQuickAccess>)
 internal data class SiteArticle(val title: String, val link: String)
+internal data class SiteStory(val id: String, val title: String, val body: String, val type: String,
+    val mediaUrl: String?, val coverUrl: String?)
 internal data class PublicLeader(val rank: Int, val name: String)
 internal data class PublicLeaderboard(val id: String, val entries: List<PublicLeader>)
 internal data class SiteCatalog(
@@ -37,6 +39,8 @@ internal data class SiteCatalog(
     val banners: List<SiteBanner> = emptyList(),
     val quickSections: List<SiteQuickSection> = emptyList(),
     val articles: List<SiteArticle> = emptyList(),
+    val stories: List<SiteStory> = emptyList(),
+    val homeNotices: List<SiteText> = emptyList(),
     val leaderboards: List<PublicLeaderboard> = emptyList(),
     val incomplete: Boolean = false,
 )
@@ -54,17 +58,50 @@ internal object SitePublicApi {
     internal fun imagePath(value: String): String? =
         value.removePrefix(ORIGIN).takeIf { media.matches(it) }
 
-    data class Post(val body: String, val kind: String, val mediaUrl: String?)
+    data class Post(
+        val id: Long, val body: String, val kind: String, val mediaUrl: String?,
+        val mediaName: String, val mediaType: String, val thumbnail: String?,
+        val poster: String?, val moreUrl: String?, val reactions: List<ChannelReaction>,
+    )
+    data class ChannelReaction(val emoji: String, val count: Int)
 
     fun channel(): List<Post> {
-        val feed = JsonParser.parseString(read("/api/channel").decodeToString()).asJsonObject
-        return feed.getAsJsonArray("posts").take(60).mapNotNull {
+        return parseChannel(read("/api/channel").decodeToString())
+    }
+
+    internal fun parseChannel(json: String): List<Post> {
+        val feed = JsonParser.parseString(json).asJsonObject
+        val posts = feed.getAsJsonArray("posts") ?: return emptyList()
+        return posts.take(60).mapNotNull {
             val row = it.asJsonObject
             val mediaUrl = row.str("media_url")
                 .takeIf { path -> Regex("/uploads/channel/[A-Za-z0-9_.-]+").matches(path) }
                 ?.let { path -> ORIGIN + path }
             val body = row.str("body")
-            if (body.isBlank() && mediaUrl == null) null else Post(body, row.str("kind"), mediaUrl)
+            val thumbnail = row.str("media_thumb").takeIf { value ->
+                value.length <= 180_000 && value.matches(Regex("data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+"))
+            }
+            val posterPath = row.str("media_poster").takeIf { path ->
+                Regex("/uploads/channel/[A-Za-z0-9_.-]+").matches(path)
+            }
+            val moreUrl = row.str("more_url").takeIf { url ->
+                runCatching { java.net.URI(url) }.getOrNull()?.let { uri ->
+                    uri.scheme == "https" && uri.host == "mbarani.ir" && uri.userInfo == null
+                } == true
+            }
+            val reactions = row.getAsJsonArray("reactions")?.take(12)?.mapNotNull { item ->
+                runCatching {
+                    val reaction = item.asJsonObject
+                    val emoji = reaction.str("emoji").take(16)
+                    val count = reaction.get("count")?.asInt?.coerceIn(0, 1_000_000) ?: 0
+                    if (emoji.isNotBlank() && count > 0) ChannelReaction(emoji, count) else null
+                }.getOrNull()
+            }.orEmpty()
+            if (body.isBlank() && mediaUrl == null) null else Post(
+                row.get("id")?.asLong ?: 0L, body, row.str("kind").take(32), mediaUrl,
+                row.str("media_name").take(100), row.str("media_type").take(16), thumbnail,
+                posterPath?.let { ORIGIN + it }, moreUrl, reactions,
+            )
         }
     }
 
@@ -100,7 +137,7 @@ internal object SitePublicApi {
             reader.beginObject()
             while (reader.hasNext()) {
                 when (reader.nextName()) {
-                    "rank" -> rank = if (reader.peek() == JsonToken.NUMBER) runCatching { reader.nextInt() }.getOrNull()
+                    "rank" -> rank = if (reader.peek() == JsonToken.NUMBER) reader.nextString().toIntOrNull()
                         else { reader.skipValue(); null }
                     "name" -> name = if (reader.peek() == JsonToken.STRING) reader.nextString()
                         .filterNot { it.isISOControl() || it.code in 0x202a..0x202e || it.code in 0x2066..0x2069 }
@@ -158,7 +195,7 @@ internal object SitePublicApi {
                 val key = reader.nextName()
                 if (key in setOf("top_users_month", "top_users_year", "top_users_popular")) {
                     fields.add(key, publicLeaders(reader))
-                } else if (key in setOf("accordion", "hero_mode", "hero_slides", "carousel", "quick_sections", "blog")) {
+                } else if (key in setOf("accordion", "hero_mode", "hero_slides", "carousel", "quick_sections", "blog", "stories", "temp_notices")) {
                     fields.add(key, JsonParser.parseReader(reader))
                 } else reader.skipValue()
             }
@@ -200,6 +237,22 @@ internal object SitePublicApi {
             if (article.active() && title.isNotBlank() && link.startsWith("/") && !link.startsWith("//"))
                 SiteArticle(title, link) else null
         }
+        val stories = fields.getAsJsonArray("stories")?.toList().orEmpty().mapNotNull { row ->
+            val story = row.asJsonObject
+            val id = story.str("id").take(48)
+            val title = story.str("title").take(120)
+            val media = story.str("video_url").takeIf { storyPath(it, video = true) }?.let { ORIGIN + it }
+            val cover = story.str("cover_url").takeIf { storyPath(it, video = false) }?.let { ORIGIN + it }
+            if (!story.active() || id.isBlank() || title.isBlank()) null
+            else SiteStory(id, title, story.str("body").take(600), story.str("type").take(24), media, cover)
+        }
+        val homeNotices = fields.get("temp_notices")?.let { element ->
+            val rows = if (element.isJsonArray) element.asJsonArray.toList() else listOf(element)
+            rows.mapNotNull { row ->
+                runCatching { row.asJsonObject }.getOrNull()?.takeIf { it.active() }?.text()
+                    ?.takeIf { it.title.isNotBlank() || it.body.isNotBlank() }
+            }
+        }.orEmpty()
         val leaderboards = listOf("month", "year", "popular").mapNotNull { period ->
             val rows = fields.getAsJsonArray("top_users_$period")?.toList().orEmpty().take(10)
             val entries = rows.mapNotNull { element ->
@@ -212,7 +265,7 @@ internal object SitePublicApi {
         }
         return SiteCatalog(banners = banners, help = fields.getAsJsonArray("accordion")
             ?.toList().orEmpty().map { it.asJsonObject.text() }, quickSections = sections, articles = articles,
-            leaderboards = leaderboards)
+            leaderboards = leaderboards, stories = stories, homeNotices = homeNotices)
     }
 
     suspend fun fetch(): SiteCatalog = coroutineScope {
@@ -238,8 +291,14 @@ internal object SitePublicApi {
         }.awaitAll()
         base.copy(notices = notices.await().orEmpty(), banners = images,
             quickSections = content?.quickSections.orEmpty(), articles = content?.articles.orEmpty(),
+            stories = content?.stories.orEmpty(), homeNotices = content?.homeNotices.orEmpty(),
             help = content?.help.orEmpty() + guide.await().orEmpty(),
             incomplete = content == null || notices.await() == null || guide.await() == null ||
                 path == null || images.any { it.bytes == null })
+    }
+
+    private fun storyPath(path: String, video: Boolean): Boolean {
+        val extension = if (video) "(mp4|mov|webm)" else "(png|webp|jpe?g)"
+        return Regex("/uploads/stories/[A-Za-z0-9_-]+\\.$extension", RegexOption.IGNORE_CASE).matches(path)
     }
 }

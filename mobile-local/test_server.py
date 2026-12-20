@@ -52,10 +52,11 @@ class Contract(unittest.TestCase):
         self.assertNotIn("subscription", events[-1])
         self.assertEqual(self.get(other, "orders/events").json()["items"], [])
         self.assertTrue(issued["subscription"].startswith("https://fixture.invalid/sub/"))
-        self.assertEqual(submit(request_id="renewal-01", renewal=order["id"]).status_code, 200)
+        second_order = submit(request_id="purchase-02").json()
+        self.assertNotEqual(second_order["id"], order["id"])
         self.assertEqual(len(s.checkouts), 2)
 
-    def test_wallet_and_renewal(self):
+    def test_wallet_and_independent_repurchase(self):
         s.checkouts.clear()
         s.fixture_balances.clear()
         self.addCleanup(s.fixture_balances.clear)
@@ -77,13 +78,13 @@ class Contract(unittest.TestCase):
         self.assertEqual(order["status"], "issued")
         self.assertEqual(pay().json(), order)
         self.assertEqual(pay(payment="card").status_code, 409)
-        self.assertEqual(pay(second, renewal=order["id"]).status_code, 404)
         self.assertEqual(pay(second).status_code, 409)
         self.assertEqual(self.c.post("checkout/" + order["id"] + "/receipt",
             headers={"Authorization": "Bearer " + first["access_token"]},
             content=b"fixture-transfer-confirmation").status_code, 409)
-        renewed = pay(request_id="wallet-002", renewal=order["id"]).json()
-        self.assertEqual(renewed["remaining"], 0)
+        next_order = pay(request_id="wallet-002").json()
+        self.assertNotEqual(next_order["id"], order["id"])
+        self.assertEqual(next_order["remaining"], 0)
         self.assertEqual(pay(request_id="wallet-003").status_code, 409)
         self.assertEqual(s.fixture_balances["FIRST"], 0)
 

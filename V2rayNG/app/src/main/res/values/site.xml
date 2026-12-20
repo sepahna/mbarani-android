@@ -1,4 +1,5 @@
 <resources>
+    <string name="site_stories">Stories</string>
     <string name="site_brand">Barani</string>
     <string name="site_domain">mbarani.ir</string>
     <string name="site_settings">Settings</string>

@@ -96,11 +96,9 @@ internal class WalletHistory(val balance: Long, val charges: List<Charge>)
 internal class PriceQuote(val plan: Int, val code: String, val amount: Long)
 internal class CheckoutRequest(val id: String, val plan: Int, val wallet: Boolean,
     val coupon: String, val note: String, val receipt: Uri?)
-internal class RenewalRequest(val id: String, val wallet: Boolean, val note: String, val receipt: Uri?)
-
 internal data class Features(val register: Boolean = false, val reset: Boolean = false,
     val emailReset: Boolean = false, val smsVerification: Boolean = false,
-    val commerce: Boolean = false, val checkout: Boolean = false, val renewal: Boolean = false)
+    val commerce: Boolean = false, val checkout: Boolean = false)
 internal object AccountEmailRules {
     private val addressPattern = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
     fun valid(address: String) = address.length <= 190 && addressPattern.matches(address.trim())
@@ -109,7 +107,9 @@ internal object AccountEmailRules {
             password.toByteArray().size <= 72 && password == repeat
     fun asciiDigits(code: String) = code.mapNotNull { it.digitToIntOrNull()?.digitToChar() }.joinToString("")
 }
-internal class ThreadEntry(val staff: Boolean, val body: String, val day: String, val attachment: String = "", val messageId: Long = 0)
+internal class ThreadEntry(val staff: Boolean, val body: String, val day: String, val attachment: String = "", val messageId: Long = 0,
+    val attachmentMime: String = "application/octet-stream")
+internal data class PrivateTicketFile(val mime: String, val bytes: ByteArray)
 internal class InvalidForm : Exception()
 internal class OfflineLogout : Exception()
 
@@ -177,8 +177,7 @@ internal class SiteLogin(
         val email = call("features", apiVersion = "alpha61").asJsonObject
         return Features(flags["register"].asBoolean, flags["reset"].asBoolean,
             email["email"]?.asBoolean == true,email["sms"]?.asBoolean == true,
-            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true,
-            flags["renewal"]?.asBoolean == true)
+            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true)
     }
 
     fun restore(): PersonalPage? {
@@ -297,11 +296,15 @@ internal class SiteLogin(
             val staff = AccountMapping.staff(item)
             ThreadEntry(staff,item["body"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty(),
                 (item["created_at"] ?: item["at"])?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(10),
-                item["attachment_name"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(160), item["id"]?.asLong ?: 0L)
+                item["attachment_name"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(160),
+                item["id"]?.asLong ?: 0L,
+                item["attachment_mime"]?.takeIf { value -> value.isJsonPrimitive }?.asString
+                    ?.take(120)?.takeIf { it.matches(Regex("[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+")) }
+                    ?: "application/octet-stream")
         }
     }
 
-    fun privateFile(ticket: Long, message: Long): ByteArray {
+    fun privateFile(ticket: Long, message: Long): PrivateTicketFile {
         require(ticket in tickets && message > 0)
         if (access == null || SystemClock.elapsedRealtime() >= deadline) refresh()
         val request = Request.Builder()
@@ -310,10 +313,13 @@ internal class SiteLogin(
             .header("Cache-Control", "no-store").build()
         return http.newCall(request).execute().use { response ->
             if (response.code == 401) throw SessionEnded()
-            require(response.code == 200 && response.body.contentType()?.subtype == "octet-stream")
+            require(response.code == 200 && response.body.contentLength() in -1..(5L * 1024 * 1024))
+            val mime = response.body.contentType()?.toString()?.take(120)
+                ?.takeIf { it.matches(Regex("[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+")) }
+                ?: "application/octet-stream"
             val source = response.body.source()
             require(!source.request(5L * 1024 * 1024 + 1))
-            source.readByteArray()
+            PrivateTicketFile(mime, source.readByteArray())
         }
     }
 
@@ -388,24 +394,6 @@ internal class SiteLogin(
         }
         return call("checkout", authenticated = true, requestBody = form.build())
             .asJsonObject["id"].asLong.also { require(it > 0) }
-    }
-
-    fun renew(orderId: Long, order: RenewalRequest): Long {
-        require(orderId in eligible && order.id.length in 8..64)
-        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("request_id", order.id)
-            .addFormDataPart("payment_method", if (order.wallet) "wallet" else "card")
-        if (!order.wallet) {
-            form.addFormDataPart("receipt_note", order.note)
-            order.receipt?.let { uri ->
-                require(uri.scheme == "content")
-                val mime = resolver.getType(uri)
-                if (mime != "image/png" && mime != "image/jpeg") throw InvalidForm()
-                form.addFormDataPart("receipt", "receipt", attachment(uri).toRequestBody(mime.toMediaType()))
-            }
-        }
-        return call("orders/$orderId/renew", authenticated = true, requestBody = form.build())
-            .asJsonObject["id"].asLong.also { require(it == orderId) }
     }
 
     fun createTicket(subject: String, body: String) {

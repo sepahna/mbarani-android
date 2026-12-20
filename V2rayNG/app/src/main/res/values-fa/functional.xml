@@ -69,4 +69,5 @@
     <string name="a7_subject">"استعلام ترافیک سفارش #%1$s"</string>
     <string name="a7_draft">"سلام، لطفاً ترافیک مصرف‌شده و باقی‌مانده سرویس %1$s%2$s را اعلام کنید."</string>
     <string name="a7_remove">"حذف پیوست"</string>
+    <string name="site_ticket_file_download_unavailable">This attachment type cannot be previewed in the app.</string>
 </resources>

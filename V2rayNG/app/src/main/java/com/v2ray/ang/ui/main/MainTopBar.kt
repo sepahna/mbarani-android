@@ -114,7 +114,7 @@ private fun MainTopBarContent(
         titleContent = {
             if (isWebsiteScreen) {
                 Image(painterResource(R.drawable.barani_logo), stringResource(R.string.site_brand),
-                    Modifier.width(104.dp).height(38.dp), contentScale = ContentScale.Fit)
+                    Modifier.size(104.dp, 38.dp), contentScale = ContentScale.Fit)
             } else Box(modifier = Modifier.wrapContentSize(Alignment.TopCenter)) {
                 CenterAddButton(
                     description = addDescription,

@@ -50,5 +50,4 @@
     <string name="bridge_local_api">স্থানীয় পরীক্ষামূলক API</string>
     <string name="bridge_local_error">অনুরোধ ব্যর্থ হয়েছে</string>
     <string name="bridge_until">মেয়াদ শেষ %1$s</string>
-    <string name="bridge_orders">??????</string>
 </resources>

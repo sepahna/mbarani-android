@@ -32,7 +32,6 @@ internal sealed interface AccountAction : MainAction {
     class Rename(val name: String) : AccountAction
     class Quote(val plan: Int, val code: String) : AccountAction
     class Purchase(val request: CheckoutRequest) : AccountAction
-    data class Renew(val orderId: Long, val request: RenewalRequest) : AccountAction
     data object Refresh : AccountAction
     data object Logout : AccountAction
     data object Restore : AccountAction
@@ -46,7 +45,7 @@ internal data class AccountUi(
     val history: WalletHistory? = null, val quote: PriceQuote? = null,
     val submitted: String? = null, val orderNumber: Long? = null,
     val deliveryLinks: Map<Long, String> = emptyMap(),
-    val preview: Pair<String, ByteArray>? = null,
+    val preview: Triple<String, String, ByteArray>? = null,
     val thread: Pair<Long,List<ThreadEntry>>? = null, val retry: Boolean = false,
 )
 
@@ -88,7 +87,7 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         when (action) {
                             AccountAction.Restore -> AccountUi(features=api.features().let { features ->
                                 if (BuildConfig.DEBUG && BuildConfig.BARANI_LOCAL_ALPHA8_API) features
-                                else features.copy(commerce = false, checkout = false, renewal = false)
+                                else features.copy(commerce = false, checkout = false)
                             },page=api.restore())
                             AccountAction.Logout -> {
                                 api.logout()
@@ -122,12 +121,6 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 old.copy(submitted = action.request.id, orderNumber = number, quote = null,
                                     history = null, error = null)
                             }
-                            is AccountAction.Renew -> {
-                                require(old.features.renewal && old.page != null)
-                                val orderId = api.renew(action.orderId, action.request)
-                                check(orderId == action.orderId && revision == generation)
-                                old.copy(page = api.read(), info = R.string.a8_renew_submitted, error = null)
-                            }
                             AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
                             is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
                             AccountAction.CloseFile -> old.copy(preview = null)
@@ -136,7 +129,9 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 require(thread.first == action.ticket)
                                 val entry = thread.second.single { it.messageId == action.message }
                                 require(entry.attachment.isNotBlank())
-                                old.copy(preview = entry.attachment to api.privateFile(action.ticket, action.message))
+                                api.privateFile(action.ticket, action.message).let { file ->
+                                    old.copy(preview = Triple(entry.attachment, file.mime, file.bytes))
+                                }
                             }
                             is AccountAction.Messages -> old.copy(preview = null, thread=action.id to api.messages(action.id),page=api.read(),error=null)
                             is AccountAction.TicketCreate -> {
@@ -194,7 +189,7 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         else if (action is AccountAction.Purchase) old.copy(submitted = action.request.id,
                             orderNumber = null, error = R.string.a8_check_orders)
                         else if (action is AccountAction.ImportOrder || action is AccountAction.OrderDelivery ||
-                            action == AccountAction.Wallet || action is AccountAction.Renew || action is AccountAction.Rename ||
+                            action == AccountAction.Wallet || action is AccountAction.Rename ||
                             action is AccountAction.OpenFile || action is AccountAction.Messages || action is AccountAction.Usage ||
                             action is AccountAction.TicketCreate || action is AccountAction.TicketReply ||
                             action is AccountAction.EmailCode || action is AccountAction.EmailVerify ||

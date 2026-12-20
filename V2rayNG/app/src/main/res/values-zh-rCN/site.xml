@@ -1,10 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="site_home_subtitle">???? Barani</string>
-    <string name="site_manage_subscription">??</string>
-    <string name="site_qr">???</string>
-    <string name="site_share">??</string>
-    <string name="site_subscription_page">??</string>
+    <string name="site_stories">动态</string>
     <string name="site_top_users">热门用户</string>
     <string name="site_top_month">本月</string>
     <string name="site_top_year">今年</string>

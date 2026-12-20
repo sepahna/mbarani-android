@@ -74,7 +74,7 @@ internal fun BridgeNavigation(selected: Int, select: (Int) -> Unit) {
                         .semantics {
                             contentDescription = title
                             role = Role.Tab
-                            selected = active
+                            this.selected = active
                         }
                         .clickable { select(index) }
                         .padding(horizontal = 2.dp, vertical = 6.dp),

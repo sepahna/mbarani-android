@@ -1,10 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="site_home_subtitle">?????? ?? ?? ??????</string>
-    <string name="site_manage_subscription">?????</string>
+    <string name="site_stories">القصص</string>
     <string name="site_qr">QR</string>
-    <string name="site_share">??????</string>
-    <string name="site_subscription_page">??????</string>
     <string name="site_top_users">أفضل المستخدمين</string>
     <string name="site_top_month">هذا الشهر</string>
     <string name="site_top_year">هذا العام</string>

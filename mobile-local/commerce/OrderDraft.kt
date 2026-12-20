@@ -1,7 +1,7 @@
 package com.v2ray.ang.handler
 
 /** Isolated order preparation. The caller supplies a server-listed plan and owned orders.
- * Never send a renewal through the new-order endpoint. No prices are computed locally.
+ * Every purchase is a new order. No prices are computed locally.
  */
 internal object OrderDraft {
     class Receipt(val extension: String, val bytes: ByteArray)
