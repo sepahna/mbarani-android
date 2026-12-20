@@ -8,9 +8,11 @@ object AppUpdateFeedParser {
         val trimmed = body.trim()
         if (trimmed.isEmpty() || looksLikeHtml(trimmed)) return null
 
-        JsonUtil.fromJsonSafe(trimmed, AppUpdateFeed::class.java)
-            ?.takeIf { it.version.isNotBlank() && it.apk.isNotBlank() }
-            ?.let { return it }
+        if (trimmed.startsWith("{")) {
+            // GitHub release objects use tag_name/assets and must reach the release parser.
+            return JsonUtil.fromJsonSafe(trimmed, AppUpdateFeed::class.java)
+                ?.takeIf { !it.version.isNullOrBlank() && !it.apk.isNullOrBlank() }
+        }
 
         // Plain-text fallback:
         // version
