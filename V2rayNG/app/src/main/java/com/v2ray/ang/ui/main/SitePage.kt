@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.compose.LocalDarkTheme
 import com.v2ray.ang.handler.SiteCatalog
 import com.v2ray.ang.handler.SiteText
 import java.text.NumberFormat
