@@ -83,6 +83,23 @@ class SiteCatalogTest {
         assertNull(posts[1].moreUrl)
     }
 
+    @Test fun publicHomeStoriesAndTemporaryNoticeAreBoundedToSiteMediaPaths() {
+        val catalog = SitePublicApi.home("""{
+            "stories":[
+              {"id":"one","title":"How to connect","type":"video","video_url":"/uploads/stories/s_ab12.mov","cover_url":"/uploads/stories/cover.jpg","is_active":1},
+              {"id":"bad","title":"Outside","type":"video","video_url":"https://evil.invalid/x.mp4","cover_url":"//evil.invalid/a.jpg","is_active":1},
+              {"id":"off","title":"Hidden","video_url":"/uploads/stories/s_off.mp4","is_active":0}
+            ],
+            "temp_notices":{"title":"Maintenance","body":"Short notice","is_active":1}
+        }""")
+        assertEquals(2, catalog.stories.size)
+        assertEquals("https://mbarani.ir/uploads/stories/s_ab12.mov", catalog.stories.first().mediaUrl)
+        assertEquals("https://mbarani.ir/uploads/stories/cover.jpg", catalog.stories.first().coverUrl)
+        assertNull(catalog.stories.last().mediaUrl)
+        assertNull(catalog.stories.last().coverUrl)
+        assertEquals(listOf(SiteText("Maintenance", "Short notice")), catalog.homeNotices)
+    }
+
     @Test fun publicLeaderboardsKeepOnlyRankAndDisplayName() {
         val catalog = SitePublicApi.home("""{
             "top_users_month":[

@@ -26,6 +26,8 @@ internal data class SiteQuickAccess(
 )
 internal data class SiteQuickSection(val id: String, val title: String, val columns: Int, val items: List<SiteQuickAccess>)
 internal data class SiteArticle(val title: String, val link: String)
+internal data class SiteStory(val id: String, val title: String, val body: String, val type: String,
+    val mediaUrl: String?, val coverUrl: String?)
 internal data class PublicLeader(val rank: Int, val name: String)
 internal data class PublicLeaderboard(val id: String, val entries: List<PublicLeader>)
 internal data class SiteCatalog(
@@ -37,6 +39,8 @@ internal data class SiteCatalog(
     val banners: List<SiteBanner> = emptyList(),
     val quickSections: List<SiteQuickSection> = emptyList(),
     val articles: List<SiteArticle> = emptyList(),
+    val stories: List<SiteStory> = emptyList(),
+    val homeNotices: List<SiteText> = emptyList(),
     val leaderboards: List<PublicLeaderboard> = emptyList(),
     val incomplete: Boolean = false,
 )
@@ -191,7 +195,7 @@ internal object SitePublicApi {
                 val key = reader.nextName()
                 if (key in setOf("top_users_month", "top_users_year", "top_users_popular")) {
                     fields.add(key, publicLeaders(reader))
-                } else if (key in setOf("accordion", "hero_mode", "hero_slides", "carousel", "quick_sections", "blog")) {
+                } else if (key in setOf("accordion", "hero_mode", "hero_slides", "carousel", "quick_sections", "blog", "stories", "temp_notices")) {
                     fields.add(key, JsonParser.parseReader(reader))
                 } else reader.skipValue()
             }
@@ -233,6 +237,22 @@ internal object SitePublicApi {
             if (article.active() && title.isNotBlank() && link.startsWith("/") && !link.startsWith("//"))
                 SiteArticle(title, link) else null
         }
+        val stories = fields.getAsJsonArray("stories")?.toList().orEmpty().mapNotNull { row ->
+            val story = row.asJsonObject
+            val id = story.str("id").take(48)
+            val title = story.str("title").take(120)
+            val media = story.str("video_url").takeIf { storyPath(it, video = true) }?.let { ORIGIN + it }
+            val cover = story.str("cover_url").takeIf { storyPath(it, video = false) }?.let { ORIGIN + it }
+            if (!story.active() || id.isBlank() || title.isBlank()) null
+            else SiteStory(id, title, story.str("body").take(600), story.str("type").take(24), media, cover)
+        }
+        val homeNotices = fields.get("temp_notices")?.let { element ->
+            val rows = if (element.isJsonArray) element.asJsonArray.toList() else listOf(element)
+            rows.mapNotNull { row ->
+                runCatching { row.asJsonObject }.getOrNull()?.takeIf { it.active() }?.text()
+                    ?.takeIf { it.title.isNotBlank() || it.body.isNotBlank() }
+            }
+        }.orEmpty()
         val leaderboards = listOf("month", "year", "popular").mapNotNull { period ->
             val rows = fields.getAsJsonArray("top_users_$period")?.toList().orEmpty().take(10)
             val entries = rows.mapNotNull { element ->
@@ -245,7 +265,7 @@ internal object SitePublicApi {
         }
         return SiteCatalog(banners = banners, help = fields.getAsJsonArray("accordion")
             ?.toList().orEmpty().map { it.asJsonObject.text() }, quickSections = sections, articles = articles,
-            leaderboards = leaderboards)
+            leaderboards = leaderboards, stories = stories, homeNotices = homeNotices)
     }
 
     suspend fun fetch(): SiteCatalog = coroutineScope {
@@ -271,8 +291,14 @@ internal object SitePublicApi {
         }.awaitAll()
         base.copy(notices = notices.await().orEmpty(), banners = images,
             quickSections = content?.quickSections.orEmpty(), articles = content?.articles.orEmpty(),
+            stories = content?.stories.orEmpty(), homeNotices = content?.homeNotices.orEmpty(),
             help = content?.help.orEmpty() + guide.await().orEmpty(),
             incomplete = content == null || notices.await() == null || guide.await() == null ||
                 path == null || images.any { it.bytes == null })
+    }
+
+    private fun storyPath(path: String, video: Boolean): Boolean {
+        val extension = if (video) "(mp4|mov|webm)" else "(png|webp|jpe?g)"
+        return Regex("/uploads/stories/[A-Za-z0-9_-]+\\.$extension", RegexOption.IGNORE_CASE).matches(path)
     }
 }

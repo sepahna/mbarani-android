@@ -168,6 +168,14 @@ private fun SiteHomePage(
     var linkError by remember { mutableStateOf(false) }
     var expandedFaq by rememberSaveable { mutableStateOf<String?>(null) }
     var leaderboardPeriod by rememberSaveable { mutableStateOf("month") }
+    var playingStory by rememberSaveable { mutableStateOf<String?>(null) }
+    val story = data?.stories?.firstOrNull { it.id == playingStory }
+    story?.mediaUrl?.let { url ->
+        ChannelPlayback(url, { playingStory = null }) {
+            playingStory = null
+            if (runCatching { browser.openUri(url) }.isFailure) linkError = true
+        }
+    }
     fun open(item: com.v2ray.ang.handler.SiteQuickAccess) {
         when (item.id.lowercase()) {
             "plans" -> onSelectTab(2)
@@ -214,6 +222,39 @@ private fun SiteHomePage(
         if (data == null) {
             item { Text(stringResource(if (state.failed) R.string.site_failed else R.string.site_loading_help)) }
             return@LazyColumn
+        }
+        if (data.homeNotices.isNotEmpty()) item {
+            data.homeNotices.forEach { notice ->
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        SiteCopy(notice)
+                    }
+                }
+            }
+        }
+        if (data.stories.isNotEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.site_stories), style = MaterialTheme.typography.titleLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    data.stories.forEach { item ->
+                        OutlinedCard(Modifier.width(184.dp).clickable {
+                            if (item.mediaUrl != null) playingStory = item.id
+                            else if (item.coverUrl != null && runCatching { browser.openUri(item.coverUrl) }.isFailure) linkError = true
+                        }) {
+                            Column {
+                                item.coverUrl?.let { AsyncImage(it, item.title, Modifier.fillMaxWidth().height(112.dp)) }
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                                    if (item.body.isNotBlank()) Text(item.body, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                                    if (item.mediaUrl != null) Text(stringResource(R.string.a8_media),
+                                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         if (data.banners.isNotEmpty()) item {
             val pager = rememberPagerState { data.banners.size }

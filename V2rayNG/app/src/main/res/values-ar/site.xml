@@ -1,5 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="site_stories">القصص</string>
     <string name="site_home_subtitle">?????? ?? ?? ??????</string>
     <string name="site_manage_subscription">?????</string>
     <string name="site_qr">QR</string>

@@ -108,7 +108,7 @@ internal fun ChannelDialog(close: () -> Unit) {
 }
 
 @Composable
-private fun ChannelPlayback(url: String, close: () -> Unit, openExternally: () -> Unit) {
+internal fun ChannelPlayback(url: String, close: () -> Unit, openExternally: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var failed by remember(url) { mutableStateOf(false) }

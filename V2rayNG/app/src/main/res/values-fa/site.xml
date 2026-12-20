@@ -1,4 +1,5 @@
 <resources>
+    <string name="site_stories">استوری‌ها</string>
     <string name="site_brand">بارانی</string>
     <string name="site_domain">mbarani.ir</string>
     <string name="site_settings">تنظیمات</string>
