@@ -228,7 +228,6 @@ class Checkout(BaseModel):
     request_id: str
     plan_id: str
     coupon: Literal["", "TEST10"] = ""
-    renewal: str | None = None
     payment: Literal["card", "wallet"] = "card"
 
 
@@ -276,8 +275,6 @@ async def checkout(data: Checkout, user=Depends(owner)):
     plan = next((p for p in content.plans if p.id == data.plan_id), None)
     if not plan:
         raise HTTPException(422)
-    if data.renewal is not None and owned_order(user, data.renewal)["order"]["status"] != "issued":
-        raise HTTPException(409)
     amount = plan.amount * (90 if data.coupon else 100) // 100
     order = dict(id=key, amount=amount, status="awaiting_receipt")
     # No await between balance check, debit and idempotency record.

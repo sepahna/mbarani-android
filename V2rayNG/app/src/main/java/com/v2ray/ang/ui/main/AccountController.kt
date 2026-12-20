@@ -32,7 +32,6 @@ internal sealed interface AccountAction : MainAction {
     class Rename(val name: String) : AccountAction
     class Quote(val plan: Int, val code: String) : AccountAction
     class Purchase(val request: CheckoutRequest) : AccountAction
-    data class Renew(val orderId: Long, val request: RenewalRequest) : AccountAction
     data object Refresh : AccountAction
     data object Logout : AccountAction
     data object Restore : AccountAction
@@ -88,7 +87,7 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         when (action) {
                             AccountAction.Restore -> AccountUi(features=api.features().let { features ->
                                 if (BuildConfig.DEBUG && BuildConfig.BARANI_LOCAL_ALPHA8_API) features
-                                else features.copy(commerce = false, checkout = false, renewal = false)
+                                else features.copy(commerce = false, checkout = false)
                             },page=api.restore())
                             AccountAction.Logout -> {
                                 api.logout()
@@ -121,12 +120,6 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 val number = api.checkout(action.request)
                                 old.copy(submitted = action.request.id, orderNumber = number, quote = null,
                                     history = null, error = null)
-                            }
-                            is AccountAction.Renew -> {
-                                require(old.features.renewal && old.page != null)
-                                val orderId = api.renew(action.orderId, action.request)
-                                check(orderId == action.orderId && revision == generation)
-                                old.copy(page = api.read(), info = R.string.a8_renew_submitted, error = null)
                             }
                             AccountAction.Refresh -> AccountUi(features=old.features,page=api.read())
                             is AccountAction.Usage -> old.copy(meters=old.meters+(action.id to api.usage(action.id)),error=null)
@@ -194,7 +187,7 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                         else if (action is AccountAction.Purchase) old.copy(submitted = action.request.id,
                             orderNumber = null, error = R.string.a8_check_orders)
                         else if (action is AccountAction.ImportOrder || action is AccountAction.OrderDelivery ||
-                            action == AccountAction.Wallet || action is AccountAction.Renew || action is AccountAction.Rename ||
+                            action == AccountAction.Wallet || action is AccountAction.Rename ||
                             action is AccountAction.OpenFile || action is AccountAction.Messages || action is AccountAction.Usage ||
                             action is AccountAction.TicketCreate || action is AccountAction.TicketReply ||
                             action is AccountAction.EmailCode || action is AccountAction.EmailVerify ||

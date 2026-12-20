@@ -56,33 +56,23 @@ class Alpha6Contract(unittest.TestCase):
         self.assertEqual(self.client.get(f"api/alpha6/orders/{order_id}/delivery", headers=second).status_code, 404)
         self.assertEqual(self.client.get("api/alpha6/orders/{}/delivery".format(order_id), headers=first).status_code, 200)
 
-    def test_renewal_updates_owned_order_without_new_order(self):
+    def test_repurchase_creates_independent_order_and_keeps_old_order(self):
         first, _ = self.login()
-        order_id = self.client.post("api/alpha6/checkout", headers=first, data={
+        original_id = self.client.post("api/alpha6/checkout", headers=first, data={
             "request_id": "wallet-alpha8-002", "plan_id": "1", "payment_method": "wallet", "coupon_code": ""}).json()["id"]
-        before = len(fixture.ORDERS)
-        response = self.client.post(f"api/alpha6/orders/{order_id}/renew", headers=first, data={
-            "request_id": "renew-alpha8-001", "payment_method": "wallet", "coupon_code": ""})
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["id"], order_id)
-        self.assertEqual(len(fixture.ORDERS), before)
-        self.assertEqual(self.client.get("api/alpha6/orders", headers=first).json()[0]["id"], str(order_id))
-        card_renewal = self.client.post(f"api/alpha6/orders/{order_id}/renew", headers=first, data={
-            "request_id": "renew-alpha8-card-001", "payment_method": "card",
-            "receipt_note": "synthetic transfer"})
-        self.assertEqual(card_renewal.json(), {"id": order_id, "status": "pending"})
-        current = self.client.get("api/alpha6/orders", headers=first).json()
-        self.assertEqual(len(current), before)
-        self.assertEqual(current[0]["id"], str(order_id))
-        self.assertEqual(current[0]["status"], "approved")
-        self.assertEqual(current[0]["issued"], "true")
-        fixture.AUTO_APPROVE = True
-        approved = self.client.post("__test__/approve-renewal/renew-alpha8-card-001")
-        self.assertEqual(approved.json(), {"id": order_id, "status": "approved"})
-        self.assertEqual(len(self.client.get("api/alpha6/orders", headers=first).json()), before)
-        second, _ = self.login("09120000002", "synthetic-only-2")
-        self.assertEqual(self.client.post(f"api/alpha6/orders/{order_id}/renew", headers=second, data={
-            "request_id": "renew-alpha8-foreign", "payment_method": "wallet"}).status_code, 404)
+        original = self.client.get(f"api/alpha6/orders/{original_id}/delivery", headers=first).json()
+        repurchase = self.client.post("api/alpha6/checkout", headers=first, data={
+            "request_id": "wallet-alpha8-repurchase-001", "plan_id": "1", "payment_method": "wallet", "coupon_code": ""})
+        self.assertEqual(repurchase.status_code, 200)
+        new_id = repurchase.json()["id"]
+        self.assertNotEqual(new_id, original_id)
+        self.assertEqual(len(fixture.ORDERS), 2)
+        orders = {int(row["id"]): row for row in self.client.get("api/alpha6/orders", headers=first).json()}
+        self.assertEqual(set(orders), {original_id, new_id})
+        self.assertEqual(orders[original_id]["status"], "approved")
+        self.assertEqual(orders[original_id]["issued"], "true")
+        self.assertEqual(self.client.get(f"api/alpha6/orders/{original_id}/delivery", headers=first).json(), original)
+        self.assertEqual(self.client.get(f"api/alpha6/orders/{new_id}/delivery", headers=first).json()["id"], new_id)
 
     def test_fail_closed_and_approval_is_test_only(self):
         self.assertEqual(self.client.get("api/alpha6/orders").status_code, 401)

@@ -1,7 +1,6 @@
 <resources>
     <string name="a8_checkout">سفارش اشتراک</string>
     <string name="a8_new">اشتراک جدید</string>
-    <string name="a8_renew">تمدید</string>
     <string name="a8_coupon">کد تخفیف</string>
     <string name="a8_card">کارت به کارت</string>
     <string name="a8_wallet">کیف پول</string>
@@ -34,10 +33,7 @@
     <string name="a8_order_title">اشتراک شمارهٔ %1$d</string>
     <string name="a8_order_meta">سفارش %1$d · %2$s</string>
     <string name="a8_usage_summary">مصرف‌شده %1$s گیگابایت · باقی‌مانده %2$s گیگابایت</string>
-    <string name="a8_renew_preview">تمدید هنوز در این گردش آزمایشی آماده نیست.</string>
     <string name="a8_plan_quota">حجم پلن %1$s گیگابایت · مصرف زنده در دسترس نیست</string>
-    <string name="a8_renew">تمدید اشتراک</string>
-    <string name="a8_renew_submitted">درخواست تمدید آزمایشی ثبت شد.</string>
     <string name="a8_get_link">دریافت لینک خدمت</string>
     <string name="a8_copy_link">کپی لینک</string>
     <string name="a8_qr_link">کد مربع</string>

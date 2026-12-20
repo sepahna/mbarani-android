@@ -18,7 +18,6 @@ PLANS = {1: {"id": 1, "name": "Synthetic 10 GB", "amount": 500_000, "volume_gb":
 SESSIONS = {}
 ORDERS = {}
 IDEMPOTENCY = {}
-RENEWALS = {}
 CHARGES = {uid: [] for uid in (71001, 71002)}
 NEXT_ORDER = 900001
 AUTO_APPROVE = os.environ.get("BARANI_ALPHA6_FIXTURE_AUTO_APPROVE") == "1"
@@ -26,7 +25,7 @@ AUTO_APPROVE = os.environ.get("BARANI_ALPHA6_FIXTURE_AUTO_APPROVE") == "1"
 
 def reset_fixture(auto_approve=False):
     global NEXT_ORDER, AUTO_APPROVE
-    SESSIONS.clear(); ORDERS.clear(); IDEMPOTENCY.clear(); RENEWALS.clear()
+    SESSIONS.clear(); ORDERS.clear(); IDEMPOTENCY.clear()
     for user in USERS.values():
         user["wallet"] = 5_000_000 if user["id"] == 71001 else 1_000_000
     for rows in CHARGES.values(): rows.clear()
@@ -75,7 +74,7 @@ async def loopback_only(request: Request, call_next):
 
 @app.get("/api/alpha6/features")
 async def features():
-    return {"register": False, "reset": False, "commerce": True, "checkout": True, "renewal": True}
+    return {"register": False, "reset": False, "commerce": True, "checkout": True}
 
 
 @app.get("/api/alpha61/features")
@@ -248,67 +247,6 @@ async def subscription(order_id: int):
         raise HTTPException(404)
     config = f"vless://fixture-{order_id}@127.0.0.1:443?security=none&type=tcp#synthetic-alpha6-{order_id}"
     return base64.b64encode(config.encode()).decode()
-
-
-@app.post("/api/alpha6/orders/{order_id}/renew")
-async def renew(order_id: int, request: Request,
-                request_id: Annotated[str, Form()], payment_method: Annotated[str, Form()],
-                coupon_code: Annotated[str, Form()] = "", receipt_note: Annotated[str, Form()] = "",
-                receipt: Annotated[UploadFile | None, File()] = None):
-    uid = owner(request)["uid"]
-    row = owned(order_id, uid)
-    if not row["issued"] or payment_method not in {"card", "wallet"}:
-        raise HTTPException(409)
-    raw_receipt = b""
-    if receipt is not None:
-        if receipt.content_type not in {"image/png", "image/jpeg"}:
-            raise HTTPException(415)
-        raw_receipt = await receipt.read(5 * 1024 * 1024 + 1)
-        if not raw_receipt or len(raw_receipt) > 5 * 1024 * 1024:
-            raise HTTPException(413)
-    if payment_method == "card" and not (raw_receipt or len(receipt_note) >= 4):
-        raise HTTPException(422)
-    # Synthetic renewal modifies the existing order record; it never creates another order.
-    idem = (uid, "renew:" + request_id)
-    if idem in IDEMPOTENCY:
-        if IDEMPOTENCY[idem] != (str(order_id), order_id):
-            raise HTTPException(409)
-        return {"id": order_id, "status": RENEWALS[idem]["status"]}
-    user = next(x for x in USERS.values() if x["id"] == uid)
-    amount = row["amount"]
-    if payment_method == "wallet":
-        if user["wallet"] < amount:
-            raise HTTPException(409)
-        user["wallet"] -= amount
-    approved = payment_method == "wallet" or AUTO_APPROVE
-    RENEWALS[idem] = {"request_id": request_id, "order_id": order_id, "user_id": uid,
-                      "status": "approved" if approved else "pending",
-                      "amount": amount, "receipt": bool(raw_receipt or receipt_note)}
-    if approved:
-        row["renewal_count"] = row.get("renewal_count", 0) + 1
-        row["renewed_at"] = datetime.now(timezone.utc).isoformat()
-        if row.get("usage"):
-            row["usage"]["expires_at"] = "2030-02-01"
-    IDEMPOTENCY[idem] = (str(order_id), order_id)
-    return {"id": order_id, "status": "approved" if approved else "pending"}
-
-
-@app.post("/__test__/approve-renewal/{request_id}")
-async def approve_renewal_for_test(request_id: str):
-    if not AUTO_APPROVE:
-        raise HTTPException(404)
-    match = next(((key, renewal) for key, renewal in RENEWALS.items()
-                  if renewal["request_id"] == request_id), None)
-    if not match or match[1]["status"] != "pending":
-        raise HTTPException(409)
-    _, renewal = match
-    renewal["status"] = "approved"
-    row = ORDERS[renewal["order_id"]]
-    row["renewal_count"] = row.get("renewal_count", 0) + 1
-    row["renewed_at"] = datetime.now(timezone.utc).isoformat()
-    if row.get("usage"):
-        row["usage"]["expires_at"] = "2030-02-01"
-    return {"id": renewal["order_id"], "status": "approved"}
 
 
 if __name__ == "__main__":

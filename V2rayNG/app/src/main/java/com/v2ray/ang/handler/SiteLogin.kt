@@ -96,11 +96,9 @@ internal class WalletHistory(val balance: Long, val charges: List<Charge>)
 internal class PriceQuote(val plan: Int, val code: String, val amount: Long)
 internal class CheckoutRequest(val id: String, val plan: Int, val wallet: Boolean,
     val coupon: String, val note: String, val receipt: Uri?)
-internal class RenewalRequest(val id: String, val wallet: Boolean, val note: String, val receipt: Uri?)
-
 internal data class Features(val register: Boolean = false, val reset: Boolean = false,
     val emailReset: Boolean = false, val smsVerification: Boolean = false,
-    val commerce: Boolean = false, val checkout: Boolean = false, val renewal: Boolean = false)
+    val commerce: Boolean = false, val checkout: Boolean = false)
 internal object AccountEmailRules {
     private val addressPattern = Regex("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
     fun valid(address: String) = address.length <= 190 && addressPattern.matches(address.trim())
@@ -177,8 +175,7 @@ internal class SiteLogin(
         val email = call("features", apiVersion = "alpha61").asJsonObject
         return Features(flags["register"].asBoolean, flags["reset"].asBoolean,
             email["email"]?.asBoolean == true,email["sms"]?.asBoolean == true,
-            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true,
-            flags["renewal"]?.asBoolean == true)
+            flags["commerce"]?.asBoolean == true, flags["checkout"]?.asBoolean == true)
     }
 
     fun restore(): PersonalPage? {
@@ -388,24 +385,6 @@ internal class SiteLogin(
         }
         return call("checkout", authenticated = true, requestBody = form.build())
             .asJsonObject["id"].asLong.also { require(it > 0) }
-    }
-
-    fun renew(orderId: Long, order: RenewalRequest): Long {
-        require(orderId in eligible && order.id.length in 8..64)
-        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("request_id", order.id)
-            .addFormDataPart("payment_method", if (order.wallet) "wallet" else "card")
-        if (!order.wallet) {
-            form.addFormDataPart("receipt_note", order.note)
-            order.receipt?.let { uri ->
-                require(uri.scheme == "content")
-                val mime = resolver.getType(uri)
-                if (mime != "image/png" && mime != "image/jpeg") throw InvalidForm()
-                form.addFormDataPart("receipt", "receipt", attachment(uri).toRequestBody(mime.toMediaType()))
-            }
-        }
-        return call("orders/$orderId/renew", authenticated = true, requestBody = form.build())
-            .asJsonObject["id"].asLong.also { require(it == orderId) }
     }
 
     fun createTicket(subject: String, body: String) {

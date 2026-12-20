@@ -45,11 +45,14 @@ class SiteLoginAlpha6FixtureTest {
                 Base64.getDecoder().decode(it.body.string()).decodeToString()
             }
             assertTrue(payload.startsWith("vless://fixture-"))
-            assertEquals(orderId, api.renew(orderId,
-                RenewalRequest("renew-alpha8-android-001", true, "", null)))
-            val renewed = api.refreshOrders()
-            assertEquals(1, renewed.size)
-            assertEquals(orderId, renewed.single().id)
+            val secondId = api.checkout(CheckoutRequest("purchase-alpha8-android-002", 1, true,
+                "", "", null))
+            assertTrue(secondId > 0 && secondId != orderId)
+            val orders = api.refreshOrders()
+            assertEquals(setOf(orderId, secondId), orders.map { it.id }.toSet())
+            assertEquals("approved", orders.single { it.id == orderId }.status)
+            assertEquals("approved", orders.single { it.id == secondId }.status)
+            assertTrue(api.delivery(orderId) != api.delivery(secondId))
             api.logout()
             assertEquals(null, vault.read())
         } finally {
