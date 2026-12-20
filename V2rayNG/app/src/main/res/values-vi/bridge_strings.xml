@@ -50,5 +50,4 @@
     <string name="bridge_local_api">API thử nghiệm cục bộ</string>
     <string name="bridge_local_error">Yêu cầu thất bại</string>
     <string name="bridge_until">Hết hạn %1$s</string>
-    <string name="bridge_orders">??n h?ng</string>
 </resources>

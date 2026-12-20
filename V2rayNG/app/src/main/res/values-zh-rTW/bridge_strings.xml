@@ -50,5 +50,4 @@
     <string name="bridge_local_api">本機測試介面</string>
     <string name="bridge_local_error">請求失敗</string>
     <string name="bridge_until">到期時間 %1$s</string>
-    <string name="bridge_orders">??</string>
 </resources>
