@@ -45,7 +45,7 @@ internal data class AccountUi(
     val history: WalletHistory? = null, val quote: PriceQuote? = null,
     val submitted: String? = null, val orderNumber: Long? = null,
     val deliveryLinks: Map<Long, String> = emptyMap(),
-    val preview: Pair<String, ByteArray>? = null,
+    val preview: Triple<String, String, ByteArray>? = null,
     val thread: Pair<Long,List<ThreadEntry>>? = null, val retry: Boolean = false,
 )
 
@@ -129,7 +129,9 @@ internal class AccountController(app: Application, private val scope: CoroutineS
                                 require(thread.first == action.ticket)
                                 val entry = thread.second.single { it.messageId == action.message }
                                 require(entry.attachment.isNotBlank())
-                                old.copy(preview = entry.attachment to api.privateFile(action.ticket, action.message))
+                                api.privateFile(action.ticket, action.message).let { file ->
+                                    old.copy(preview = Triple(entry.attachment, file.mime, file.bytes))
+                                }
                             }
                             is AccountAction.Messages -> old.copy(preview = null, thread=action.id to api.messages(action.id),page=api.read(),error=null)
                             is AccountAction.TicketCreate -> {

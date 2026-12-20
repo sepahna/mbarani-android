@@ -107,7 +107,9 @@ internal object AccountEmailRules {
             password.toByteArray().size <= 72 && password == repeat
     fun asciiDigits(code: String) = code.mapNotNull { it.digitToIntOrNull()?.digitToChar() }.joinToString("")
 }
-internal class ThreadEntry(val staff: Boolean, val body: String, val day: String, val attachment: String = "", val messageId: Long = 0)
+internal class ThreadEntry(val staff: Boolean, val body: String, val day: String, val attachment: String = "", val messageId: Long = 0,
+    val attachmentMime: String = "application/octet-stream")
+internal data class PrivateTicketFile(val mime: String, val bytes: ByteArray)
 internal class InvalidForm : Exception()
 internal class OfflineLogout : Exception()
 
@@ -294,11 +296,15 @@ internal class SiteLogin(
             val staff = AccountMapping.staff(item)
             ThreadEntry(staff,item["body"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty(),
                 (item["created_at"] ?: item["at"])?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(10),
-                item["attachment_name"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(160), item["id"]?.asLong ?: 0L)
+                item["attachment_name"]?.takeIf { value -> value.isJsonPrimitive }?.asString.orEmpty().take(160),
+                item["id"]?.asLong ?: 0L,
+                item["attachment_mime"]?.takeIf { value -> value.isJsonPrimitive }?.asString
+                    ?.take(120)?.takeIf { it.matches(Regex("[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+")) }
+                    ?: "application/octet-stream")
         }
     }
 
-    fun privateFile(ticket: Long, message: Long): ByteArray {
+    fun privateFile(ticket: Long, message: Long): PrivateTicketFile {
         require(ticket in tickets && message > 0)
         if (access == null || SystemClock.elapsedRealtime() >= deadline) refresh()
         val request = Request.Builder()
@@ -307,10 +313,13 @@ internal class SiteLogin(
             .header("Cache-Control", "no-store").build()
         return http.newCall(request).execute().use { response ->
             if (response.code == 401) throw SessionEnded()
-            require(response.code == 200 && response.body.contentType()?.subtype == "octet-stream")
+            require(response.code == 200 && response.body.contentLength() in -1..(5L * 1024 * 1024))
+            val mime = response.body.contentType()?.toString()?.take(120)
+                ?.takeIf { it.matches(Regex("[A-Za-z0-9.+-]+/[A-Za-z0-9.+-]+")) }
+                ?: "application/octet-stream"
             val source = response.body.source()
             require(!source.request(5L * 1024 * 1024 + 1))
-            source.readByteArray()
+            PrivateTicketFile(mime, source.readByteArray())
         }
     }
 

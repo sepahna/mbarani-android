@@ -414,17 +414,20 @@ internal fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, on
     var newMessage by remember(state.generation) { mutableStateOf("") }
     var target by remember { mutableStateOf<Long?>(null) }
     var reply by remember(target) { mutableStateOf("") }
-    state.preview?.let { (name, bytes) ->
+    state.preview?.let { (name, mime, bytes) ->
         val close = { onAction(AccountAction.CloseFile) }
         AlertDialog(onDismissRequest = close, title = { Text(name) }, text = {
-            if (name.endsWith(".txt", ignoreCase = true)) {
+            if (mime == "text/plain" || name.endsWith(".txt", ignoreCase = true)) {
                 Text(remember(bytes) { bytes.decodeToString(0, minOf(65536, bytes.size)) },
                     Modifier.verticalScroll(rememberScrollState()))
-            } else {
+            } else if (mime.startsWith("video/")) {
+                TicketVideoPlayback(bytes)
+            } else if (mime.startsWith("image/")) {
                 var failed by remember(bytes) { mutableStateOf(false) }
                 if (failed) Text(stringResource(R.string.site_failed))
-                else AsyncImage(bytes, name, Modifier.fillMaxWidth().height(300.dp),
-                    onError = { failed = true })
+                else AsyncImage(bytes, name, Modifier.fillMaxWidth().height(300.dp), onError = { failed = true })
+            } else {
+                Text(stringResource(R.string.site_ticket_file_download_unavailable))
             }
         }, confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.ok)) } })
     }
@@ -523,7 +526,7 @@ internal fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, on
                             OutlinedTextField(reply,{reply=it.take(4000)},Modifier.fillMaxWidth(),enabled=!state.busy,
                                 label={Text(stringResource(R.string.site_ticket_reply))},minLines=2)
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick={picker.launch(arrayOf("image/png","image/jpeg","text/plain"))},enabled=!state.busy) {
+                                OutlinedButton(onClick={picker.launch(arrayOf("image/*","video/*","audio/*","text/plain","application/pdf"))},enabled=!state.busy) {
                                     Text(stringResource(R.string.site_ticket_attach))
                                 }
                                 if (attachment != null) TextButton(enabled = !state.busy, onClick = { attachment = null }) {
@@ -548,6 +551,41 @@ internal fun SupportTickets(state: AccountUi, onAction: (MainAction) -> Unit, on
         }
         if (state.error != null && page != null) Text(stringResource(state.error), color = MaterialTheme.colorScheme.error)
     }
+}
+
+@Composable
+private fun TicketVideoPlayback(bytes: ByteArray) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    var file by remember(bytes) { mutableStateOf<java.io.File?>(null) }
+    LaunchedEffect(bytes) {
+        file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            java.io.File.createTempFile("ticket-media-", ".video", java.io.File(context.cacheDir, "ticket-media").apply { mkdirs() })
+                .apply { writeBytes(bytes) }
+        }
+    }
+    val mediaFile = file ?: return
+    val video = remember(context, mediaFile) { android.widget.VideoView(context) }
+    var failed by remember(bytes) { mutableStateOf(false) }
+    DisposableEffect(video, lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) video.pause()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); video.stopPlayback(); mediaFile.delete() }
+    }
+    AndroidView(modifier = Modifier.fillMaxWidth().height(220.dp), factory = {
+        video.apply {
+            setMediaController(android.widget.MediaController(context))
+            setOnErrorListener { _, _, _ -> failed = true; true }
+            setOnPreparedListener {
+                if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) start()
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".cache", mediaFile)
+            setVideoURI(uri)
+        }
+    })
+    if (failed) Text(stringResource(R.string.site_failed), color = MaterialTheme.colorScheme.error)
 }
 
 internal fun supportTicketStatusResource(status: String): Int = when (status.lowercase()) {

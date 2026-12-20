@@ -69,4 +69,5 @@
     <string name="a7_subject">"Traffic inquiry #%1$s"</string>
     <string name="a7_draft">"Hello, please report used and remaining traffic for %1$s%2$s."</string>
     <string name="a7_remove">"Remove attachment"</string>
+    <string name="site_ticket_file_download_unavailable">This attachment type cannot be previewed in the app.</string>
 </resources>
