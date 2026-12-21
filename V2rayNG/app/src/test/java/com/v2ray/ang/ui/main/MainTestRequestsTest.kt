@@ -59,4 +59,15 @@ class MainTestRequestsTest {
         assertEquals(bulk, requests.completeBulk(bulk.id))
         assertFalse(requests.isTesting)
     }
+    @Test
+    fun bulkProgressUsesOriginalSelectionAndReplacementCannotCompleteIt() {
+        val requests = MainTestRequests()
+        val first = requests.beginBulk("group", 80)
+        assertEquals("0/80", first.initialProgress)
+        assertEquals("80/80", first.finalProgress)
+        val replacement = requests.beginBulk("group", 17)
+        assertNull(requests.completeBulk(first.id))
+        assertEquals("17/17", requests.completeBulk(replacement.id)?.finalProgress)
+        assertFalse(requests.isTesting)
+    }
 }

@@ -18,6 +18,21 @@ class AppUpdateFeedParserTest {
     }
 
     @Test
+    fun githubReleaseFallsThroughToReleaseParser() {
+        assertNull(AppUpdateFeedParser.parse("""{"tag_name":"v2.3.52","assets":[]}"""))
+    }
+
+    @Test
+    fun stableFeedUpgradesInstalledVersion() {
+        val url = "https://github.com/sepahna/mbarani-android/releases/download/v2.3.52/barani_2.3.52_universal.apk"
+        val feed = requireNotNull(AppUpdateFeedParser.parse("""{"version":"2.3.52","apk":"$url"}"""))
+        assertEquals(url, feed.apk)
+        val old = UpdateCheckerManager.versionParts("2.3.51")!!
+        val next = UpdateCheckerManager.versionParts(feed.version)!!
+        assertTrue(UpdateCheckerManager.compareVersions(next, old) > 0)
+    }
+
+    @Test
     fun parsesPlainTextFeed() {
         val feed = AppUpdateFeedParser.parse(
             """

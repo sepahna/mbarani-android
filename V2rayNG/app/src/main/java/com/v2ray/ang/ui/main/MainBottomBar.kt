@@ -19,11 +19,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -82,108 +82,98 @@ fun MainBottomBar(
         }
     }
 
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
-                .windowInsetsPadding(WindowInsets.navigationBars)
-        ) {
-            AppDivider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = displayText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.semantics {
-                        contentDescription = displayText
-                    }
-                )
-            }
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+    ) {
+        AppDivider()
         Row(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(end = 16.dp)
-                .offset(y = (-28).dp)
-                .navigationBarsPadding(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            FloatingActionButton(
+            Text(
+                text = displayText,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                modifier = Modifier.weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clickable { onAction(MainAction.TestCurrentServer) }
+                    .wrapContentHeight(Alignment.CenterVertically)
+                    .padding(horizontal = 4.dp),
+            )
+            CompactBottomAction(
+                icon = R.drawable.ic_help_24dp,
+                label = stringResource(R.string.compact_guide),
+                description = stringResource(R.string.acc_guide),
+                isDarkTheme = isDarkTheme,
                 onClick = { showGuide = true },
-                containerColor = if (isDarkTheme) Color(0xFF1B3A4B) else Color(0xFF24566A)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_help_24dp),
-                    contentDescription = stringResource(R.string.acc_guide),
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            FloatingActionButton(
+            )
+            CompactBottomAction(
+                icon = R.drawable.ic_refresh_24dp,
+                label = stringResource(R.string.compact_update),
+                description = stringResource(R.string.acc_update_current_subscription),
+                isDarkTheme = isDarkTheme,
                 onClick = { onAction(MainAction.UpdateSubscriptions) },
-                containerColor = if (isDarkTheme) Color(0xFF1B3A4B) else Color(0xFF24566A)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_refresh_24dp),
-                    contentDescription = stringResource(R.string.acc_update_current_subscription),
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Box(contentAlignment = Alignment.Center) {
-            if (isRunning) {
-                PowerPulse()
-            }
-            FloatingActionButton(
-                onClick = {
-                    if (!isRunning) {
-                        scope.launch {
-                            rotationAnim.animateTo(
-                                targetValue = 720f,
-                                animationSpec = tween(durationMillis = 3000)
-                            )
+            )
+            Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+                if (isRunning) PowerPulse()
+                FloatingActionButton(
+                    onClick = {
+                        if (!isRunning) {
+                            scope.launch {
+                                rotationAnim.animateTo(720f, animationSpec = tween(durationMillis = 3000))
+                            }
                         }
+                        onAction(MainAction.ToggleService)
+                    },
+                    containerColor = powerColor,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_power_24dp),
+                            contentDescription = stringResource(if (isRunning) R.string.acc_stop else R.string.acc_start),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotationAnim.value },
+                        )
+                        Text(
+                            text = stringResource(if (isRunning) R.string.vpn_fab_on else R.string.vpn_fab_off),
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
-                    onAction(MainAction.ToggleService)
-                },
-                containerColor = powerColor
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_power_24dp),
-                        contentDescription = stringResource(
-                            if (isRunning) R.string.acc_stop else R.string.acc_start
-                        ),
-                        tint = Color.White,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer { rotationZ = rotationAnim.value }
-                    )
-                    Text(
-                        text = stringResource(
-                            if (isRunning) R.string.vpn_fab_on else R.string.vpn_fab_off
-                        ),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
-            }
             }
         }
     }
     if (showGuide) {
         ConnectionGuideDialog(onDismiss = { showGuide = false })
+    }
+}
+
+@Composable
+private fun CompactBottomAction(
+    @androidx.annotation.DrawableRes icon: Int,
+    label: String,
+    description: String,
+    isDarkTheme: Boolean,
+    onClick: () -> Unit,
+) {
+    FloatingActionButton(
+        onClick = onClick,
+        containerColor = if (isDarkTheme) Color(0xFF1B3A4B) else Color(0xFF24566A),
+        modifier = Modifier.semantics { contentDescription = description },
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Text(label, color = Color.White, fontSize = 10.sp, lineHeight = 12.sp,
+                modifier = Modifier.clearAndSetSemantics {})
+        }
     }
 }
 
@@ -197,7 +187,7 @@ private fun PowerPulse() {
     )
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(56.dp)
             .graphicsLayer {
                 scaleX = pulse
                 scaleY = pulse

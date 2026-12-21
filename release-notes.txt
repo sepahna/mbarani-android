@@ -1,9 +1,13 @@
-تغییرات این نسخه
-- تست سرعت دیگر به‌خاطر فایل دانلود غیرمجاز کلادفلر ناموفق نمی‌شود
-- اگر آپلود تأیید نشود، نتیجهٔ دانلود پاک نمی‌شود
-- آپلود از روی مکث واقعی سوکت حساب می‌شود، نه از روی بافر محلی
+بارانی ۲.۳.۵۲
+- صفحهٔ اصلی جمع‌وجورتر و سه حالت نمایش لیست در منوی مرتب‌سازی
+- ستاره‌دار کردن و پین کردن سرورها
+- اصلاح شمارندهٔ تست پینگ و بهینه‌سازی اسکرول
+- مقایسهٔ مصرف امروز با دیروز
+- اولویت IPv4 برای نمایش آدرس VPN و بررسی دوباره پس از تغییر سرور
 
-What's new
-- The speed test no longer fails because Cloudflare rejects the oversized download
-- A download result stays when the upload cannot be confirmed
-- Upload is taken from the time the socket is actually paced, not from the local buffer
+Barani Core 2.3.52
+- Compact home screen and three list layouts under Sort
+- Favorite and pin servers
+- Fixed ping progress and reduced work during scrolling
+- Compare today's traffic with yesterday's
+- Prefer IPv4 for VPN display and refresh the address after switching servers

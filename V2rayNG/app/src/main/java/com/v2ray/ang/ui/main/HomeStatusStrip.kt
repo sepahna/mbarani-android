@@ -1,6 +1,8 @@
 package com.v2ray.ang.ui.main
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +81,8 @@ fun HomeStatusStrip(
         R.string.home_traffic_session,
         (line.sessionUploadBytes + line.sessionDownloadBytes).toTrafficString()
     )
-    val summary = stringResource(R.string.home_line_summary, label, ipText, downloadText, uploadText, trafficText)
+    val version = ipVersionLabel(line.ipAddress)
+    val summary = stringResource(R.string.home_line_summary, label, listOfNotNull(version, ipText).joinToString(" "), downloadText, uploadText, trafficText)
     val flag = countryFlagEmoji(line.countryCode)
 
     Surface(
@@ -96,27 +99,24 @@ fun HomeStatusStrip(
         Column(
             modifier = Modifier
                 .clearAndSetSemantics {}
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = flag.ifEmpty { "\uD83C\uDF10" }, fontSize = 26.sp)
+                Text(text = flag.ifEmpty { "\uD83C\uDF10" }, fontSize = 22.sp)
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 10.dp)
+                        .padding(horizontal = 6.dp)
                 ) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Text(
-                        text = ipText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier
                             .semantics {
                                 role = Role.Button
@@ -125,7 +125,26 @@ fun HomeStatusStrip(
                             .clickable {
                                 if (canRevealIp) showFullIp = !showFullIp else onRefresh()
                             }
-                    )
+                    ) {
+                        if (version != null) {
+                            Surface(shape = RoundedCornerShape(5.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                                Text(version, Modifier.padding(horizontal = 4.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
+                        Text(
+                            text = ipText,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+                            ),
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = if (version == "IPv6" && showFullIp) 12.sp else 14.sp,
+                            maxLines = 1,
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        )
+                    }
                 }
                 Text(text = "●", color = if (line.throughVpn && !line.ipAddress.isNullOrBlank()) (if (dark) Color(0xFF42CE91) else Color(0xFF1B8A4A)) else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
             }
@@ -138,7 +157,7 @@ fun HomeStatusStrip(
                 upload = line.uploadHistory.takeLast(60),
                 downloadColor = downColor,
                 uploadColor = upColor,
-                modifier = Modifier.fillMaxWidth().height(46.dp)
+                modifier = Modifier.fillMaxWidth().height(28.dp)
             )
             Text(
                 text = trafficText,
@@ -151,22 +170,15 @@ fun HomeStatusStrip(
 
 @Composable
 private fun SpeedTile(value: String, color: Color, modifier: Modifier = Modifier) {
-    Surface(
+    Text(
+        text = value,
+        color = color,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
-    ) {
-        Text(
-            text = value,
-            color = color,
-            style = MaterialTheme.typography.titleMedium,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
-    }
+    )
 }
 
 @Composable

@@ -93,3 +93,12 @@ fun countryFlagEmoji(countryCode: String?): String {
     return String(Character.toChars(base + (code[0] - 'A'))) +
         String(Character.toChars(base + (code[1] - 'A')))
 }
+
+internal fun HomeLineState.awaitingEndpoint() = copy(checking = true, ipAddress = null, countryCode = null)
+
+internal fun ipVersionLabel(address: String?): String? = when {
+    address.isNullOrBlank() -> null
+    ':' in address -> "IPv6"
+    address.count { it == '.' } == 3 -> "IPv4"
+    else -> null
+}

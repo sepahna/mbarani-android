@@ -18,6 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.v2ray.ang.R
 import com.v2ray.ang.handler.ConnectionMonitor
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
@@ -32,7 +35,7 @@ fun HomeConnectionCard(running: Boolean, modifier: Modifier = Modifier, active: 
     val context = LocalContext.current
     var raw by remember { mutableStateOf("") }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    var network by remember { mutableStateOf("Unknown") }
+    var network by remember { mutableStateOf(R.string.compact_unknown) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(running, active, lifecycle) {
         if (!active) return@LaunchedEffect
@@ -55,8 +58,8 @@ fun HomeConnectionCard(running: Boolean, modifier: Modifier = Modifier, active: 
                 val caps = cm.allNetworks.mapNotNull { cm.getNetworkCapabilities(it) }.filter { !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) }
                 val wifi = caps.any { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
                 val mobile = caps.any { it.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) }
-                when { wifi && mobile -> "Wi-Fi / Mobile"; wifi -> "Wi-Fi"; mobile -> "Mobile data"; else -> "Unknown" }
-            }.getOrDefault("Unknown") }
+                when { wifi && mobile -> R.string.compact_wifi_mobile; wifi -> R.string.compact_wifi; mobile -> R.string.compact_mobile; else -> R.string.compact_unknown }
+            }.getOrDefault(R.string.compact_unknown) }
             delay(10000)
         }
         }
@@ -77,14 +80,14 @@ fun HomeConnectionCard(running: Boolean, modifier: Modifier = Modifier, active: 
     val colors = listOf(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.25f), if(dark) Color(0xFF2DD4BF) else Color(0xFF087F79), if(dark) Color(0xFFF3BA63) else Color(0xFF946000), MaterialTheme.colorScheme.error, if(dark) Color(0xFF609BFF) else Color(0xFF245FC5))
     val elapsed = if (running && raw.isNotEmpty()) ((now-start)/1000).coerceAtLeast(0) else 0L
     Surface(modifier=modifier,shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 4.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("Connection Monitor",style=MaterialTheme.typography.labelLarge)
-                Text(if(!running) "Offline" else listOf("Checking","Stable","Unstable","Unreachable","Recovered").getOrElse(status){"Checking"},color=colors.getOrElse(status){colors[0]},style=MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.compact_monitor),style=MaterialTheme.typography.labelMedium)
+                Text(stringResource(if(!running) R.string.compact_offline else listOf(R.string.compact_checking,R.string.compact_stable,R.string.compact_unstable,R.string.compact_unreachable,R.string.compact_recovered).getOrElse(status){R.string.compact_checking}),color=colors.getOrElse(status){colors[0]},style=MaterialTheme.typography.labelSmall)
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                Text("Connected for",style=MaterialTheme.typography.labelMedium)
-                Text(String.format(Locale.US,"%02d:%02d:%02d",elapsed/3600,elapsed/60%60,elapsed%60),style=MaterialTheme.typography.titleLarge,color=colors[1])
+                Text(stringResource(R.string.compact_connected_for, String.format(Locale.US,"%02d:%02d:%02d",elapsed/3600,elapsed/60%60,elapsed%60)),style=MaterialTheme.typography.labelSmall,color=colors[1],modifier=Modifier.weight(1f))
+                Text(stringResource(network),style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             }
             Canvas(Modifier.fillMaxWidth().weight(1f)) {
                 val step=size.width/60
@@ -94,20 +97,17 @@ fun HomeConnectionCard(running: Boolean, modifier: Modifier = Modifier, active: 
                 }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("60 min ago",style=MaterialTheme.typography.labelSmall)
-                Text("Now",style=MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.compact_60min),style=MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.compact_now),style=MaterialTheme.typography.labelSmall)
             }
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                listOf("Probe success" to if(good+bad>0) String.format(Locale.US,"%.1f%%",100.0*good/(good+bad)) else "—", "Disconnects" to number(3).toString(), "Recovered" to number(4).toString()).forEachIndexed { i,item ->
-                    Surface(Modifier.weight(1f),shape=RoundedCornerShape(8.dp),color=MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.padding(4.dp)) {
-                            Text(item.first,style=MaterialTheme.typography.labelSmall,maxLines=1)
-                            Text(item.second,style=MaterialTheme.typography.titleMedium,color=colors[listOf(1,2,4)[i]])
-                        }
+                listOf(stringResource(R.string.compact_probe_success) to if(good+bad>0) String.format(Locale.US,"%.1f%%",100.0*good/(good+bad)) else "—", stringResource(R.string.compact_disconnects) to number(3).toString(), stringResource(R.string.compact_recovered) to number(4).toString()).forEachIndexed { i,item ->
+                    Column(Modifier.weight(1f)) {
+                        Text(item.first,style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Text(item.second,style=MaterialTheme.typography.labelMedium,color=colors[listOf(1,2,4)[i]])
                     }
                 }
             }
-            Text("Network: "+network,style=MaterialTheme.typography.labelSmall)
         }
     }
 }

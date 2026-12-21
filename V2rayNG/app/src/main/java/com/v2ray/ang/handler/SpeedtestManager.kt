@@ -3,6 +3,7 @@ package com.v2ray.ang.handler
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.IPAPIInfo
 import com.v2ray.ang.dto.UrlContentRequest
+import com.v2ray.ang.util.Utils
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -53,25 +54,40 @@ object SpeedtestManager {
         return -1
     }
 
-    fun getRemoteIPInfo(): RemoteEndpointInfo? {
+    fun getRemoteIPInfo(): RemoteEndpointInfo? = lookupProxyEndpoint(preferV4 = false)
+
+    fun getHomeProxyEndpoint(): RemoteEndpointInfo? = lookupProxyEndpoint(preferV4 = true)
+
+    private fun lookupProxyEndpoint(preferV4: Boolean): RemoteEndpointInfo? {
         val url = MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
             .takeIf { !it.isNullOrBlank() } ?: AppConfig.IP_API_URL
+        val request = UrlContentRequest(
+            url = url, timeout = 5000, httpPort = SettingsManager.getHttpPort(),
+            proxyUsername = SettingsManager.getSocksUsername(),
+            proxyPassword = SettingsManager.getSocksPassword()
+        )
+        return resolveProxyEndpoint(request, preferV4, HttpUtil::getUrlContent)
+    }
 
-        val proxyUsername = SettingsManager.getSocksUsername()
-        val proxyPassword = SettingsManager.getSocksPassword()
-        val httpPort = SettingsManager.getHttpPort()
-        if (httpPort == 0) return null
-        val content = HttpUtil.getUrlContent(
-            UrlContentRequest(
-                url = url,
-                timeout = 5000,
-                httpPort = httpPort,
-                proxyUsername = proxyUsername,
-                proxyPassword = proxyPassword
-            )
-        ) ?: return null
-        val ipInfo = JsonUtil.fromJsonSafe(content, IPAPIInfo::class.java) ?: return null
-        return endpointFrom(ipInfo)
+    internal fun resolveProxyEndpoint(
+        request: UrlContentRequest,
+        preferV4: Boolean,
+        fetch: (UrlContentRequest) -> String?
+    ): RemoteEndpointInfo? {
+        if (request.httpPort !in 1..65535) return null
+        fun lookup(req: UrlContentRequest): RemoteEndpointInfo? {
+            val content = fetch(req) ?: return null
+            return JsonUtil.fromJsonSafe(content, IPAPIInfo::class.java)?.let(::endpointFrom)
+        }
+        // Keep custom providers private. Only use IP.SB's IPv4 endpoint for its default URL.
+        if (preferV4 && request.url == "https://api.ip.sb/geoip") {
+            val ip = fetch(request.copy(url = "https://api-ipv4.ip.sb/ip", timeout = 3000))?.trim()
+            if (ip != null && ':' !in ip && Utils.isPureIpAddress(ip)) {
+                val geo = lookup(request.copy(url = "${request.url}/$ip", timeout = 3000))
+                return RemoteEndpointInfo(geo?.takeIf { it.ipAddress == ip }?.country, ip)
+            }
+        }
+        return lookup(request)
     }
 
     /** Public address on the device's own line. The app is excluded from the VPN, so this bypasses the tunnel. */
