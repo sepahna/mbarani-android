@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayBaran</string>
-    <string name="app_widget_name">v2rayBaran</string>
-    <string name="app_tile_name">v2rayBaran</string>
+    <string name="app_name" translatable="false">v2rayBaran β</string>
+    <string name="app_widget_name">v2rayBaran β</string>
+    <string name="app_tile_name">v2rayBaran β</string>
     <string name="app_tile_first_use">Bu funksiyanı istifadə etməzdən əvvəl tətbiqə profil əlavə edin.</string>
     <string name="navigation_drawer_open">Naviqasiya menyusunu açın</string>
     <string name="navigation_drawer_close">Naviqasiya menyusunu bağlayın</string>
@@ -640,4 +640,15 @@
     <string name="pin_add">Yuxarıda sabitlə</string>
     <string name="pin_remove">Sabitləməni ləğv et</string>
     <string name="yesterday_usage">Dünən</string>
+    <string name="pin_lock">Kilidlə</string>
+    <string name="pin_unlock">Kilidi aç</string>
+    <string name="pin_change">PIN dəyişdir</string>
+    <string name="pin_current">Cari PIN</string>
+    <string name="pin_new">Yeni PIN (4–16 rəqəm)</string>
+    <string name="pin_confirm">PIN təsdiqi</string>
+    <string name="pin_locked">Kilitli qrup</string>
+    <string name="pin_invalid">4–16 rəqəm daxil edin və PIN-i təkrarlayın</string>
+    <string name="pin_wrong">Yanlış PIN</string>
+    <string name="pin_wait">Bir dəqiqə sonra yenidən cəhd edin</string>
+    <string name="pin_backup">Yedəkləmə və bərpadan əvvəl bütün qrupların kilidini açın</string>
 </resources>
