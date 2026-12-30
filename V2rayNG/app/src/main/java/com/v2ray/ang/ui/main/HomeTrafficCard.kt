@@ -40,7 +40,26 @@ fun HomeTrafficCard(modifier: Modifier = Modifier, active: Boolean = true) {
         }
     }
     val totals = remember(series) { series.map { it.fold(TrafficLedger.Usage()) { a,b -> a+b } } }
-    val values = series[period]
+    var cursor by remember(period, active) { mutableStateOf<Int?>(null) }
+    val values = if (period == 0) {
+        series[period].take(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) + 1)
+    } else series[period]
+    val sample = cursor?.let { values.getOrNull(it) }
+    val display = sample ?: totals[period]
+    val chart = remember(values) { values.map { it.total.toFloat() } }
+    val axis = remember(period, cursor, values) {
+        cursor?.let { i ->
+            val calendar = java.util.Calendar.getInstance()
+            when (period) {
+                0 -> "%02d:00".format(i)
+                else -> {
+                    if (period == 1) calendar.add(java.util.Calendar.DAY_OF_YEAR, i - 6)
+                    else calendar.set(java.util.Calendar.DAY_OF_MONTH, i + 1)
+                    java.text.SimpleDateFormat("dd MMM", java.util.Locale.getDefault()).format(calendar.time)
+                }
+            }
+        }
+    }
     val accent = MaterialTheme.colorScheme.primary
     val grid = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.15f)
     Surface(modifier=modifier, shape=RoundedCornerShape(20.dp), color=MaterialTheme.colorScheme.surfaceVariant) {
@@ -70,33 +89,34 @@ fun HomeTrafficCard(modifier: Modifier = Modifier, active: Boolean = true) {
                     }
                 }
             }
-            Canvas(Modifier.fillMaxWidth().weight(1f)) {
+            Canvas(Modifier.fillMaxWidth().weight(1f).scrubRibbon(active && chart.isNotEmpty()) { x ->
+                cursor = x?.let { ribbonIndex(it, chart.size) }
+            }) {
                 for (i in 1..3) {
-                    val y=size.height*i/4
-                    drawLine(grid,Offset(0f,y),Offset(size.width,y))
+                    val y = size.height * i / 4
+                    drawLine(grid, Offset(0f, y), Offset(size.width, y))
                 }
-                if(values.isNotEmpty()) {
-                    val max=(values.maxOfOrNull { it.total } ?: 0L).coerceAtLeast(1L)
-                    val points=values.mapIndexed { i,v -> Offset(size.width*i/(values.size-1).coerceAtLeast(1),size.height*(1f-v.total.toFloat()/max.toFloat()*.9f)) }
-                    val path=Path().apply {
-                        moveTo(points.first().x,points.first().y)
-                        for(i in 1 until points.size) {
-                            val a=points[i-1]; val b=points[i]; val mid=(a.x+b.x)/2
-                            cubicTo(mid,a.y,mid,b.y,b.x,b.y)
-                        }
-                    }
-                    val fill=Path().apply { addPath(path); lineTo(points.last().x,size.height); lineTo(0f,size.height); close() }
-                    drawPath(fill,brush=Brush.verticalGradient(listOf(accent.copy(alpha=.35f),Color.Transparent)))
-                    drawPath(path,accent,style=Stroke(2.dp.toPx()))
+                cursor?.let {
+                    val x = ribbonX(it, chart.size)
+                    drawLine(accent.copy(alpha = .65f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
                 }
+                drawSpeedPath(chart, accent, (chart.maxOrNull() ?: 0f).coerceAtLeast(1f), cursor)
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                if (sample != null && axis != null) {
+                    val delta = ribbonChange(sample.total, values.getOrNull((cursor ?: 0) - 1)?.total)
+                    Text(axis, style = MaterialTheme.typography.labelSmall)
+                    Text(sample.total.toTrafficString(), color = accent, style = MaterialTheme.typography.labelSmall)
+                    Text(if (delta == null) "—" else (if (delta > 0) "+" else "") + "$delta%",
+                        style = MaterialTheme.typography.labelSmall)
+                } else {
                 Text(stringResource(listOf(R.string.compact_midnight,R.string.compact_six_days,R.string.compact_day_one)[period]),style=MaterialTheme.typography.labelSmall)
                 Text(stringResource(R.string.compact_today),style=MaterialTheme.typography.labelSmall)
+                }
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("↓ "+totals[period].down.toTrafficString(),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
-                Text("↑ "+totals[period].up.toTrafficString(),color=MaterialTheme.colorScheme.tertiary,style=MaterialTheme.typography.labelMedium)
+                Text("↓ "+display.down.toTrafficString(),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelMedium)
+                Text("↑ "+display.up.toTrafficString(),color=MaterialTheme.colorScheme.tertiary,style=MaterialTheme.typography.labelMedium)
             }
         }
     }

@@ -132,13 +132,16 @@ fun ShareMethodDialog(
     allowShareAndEdit: Boolean = true,
     onDismiss: () -> Unit,
     onAction: (MainAction) -> Unit,
+    protectedGroup: Boolean,
+    fullExport: Boolean,
     onRemove: (String, String) -> Unit,
 ) {
     val menuActions = serverMenuActions(
         isComplexProfile = profile.configType.isComplexType(),
         includeManagementActions = more,
         allowShareAndEdit = allowShareAndEdit,
-    )
+    ).filterNot { (protectedGroup && it == ServerMenuAction.Delete) ||
+        (!fullExport && it == ServerMenuAction.ShareFullContent) }
     val star = if (favorite) R.string.star_remove else R.string.star_add
     val pin = if (pinned) R.string.pin_remove else R.string.pin_add
     val options = (if (more) listOf(star, pin) else emptyList()) + menuActions.map { it.labelRes }

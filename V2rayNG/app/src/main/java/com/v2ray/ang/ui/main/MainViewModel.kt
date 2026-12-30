@@ -20,6 +20,9 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.FreeSubscription
+import com.v2ray.ang.handler.GroupLocks
+import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.PinResult
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
 import com.v2ray.ang.util.LogUtil
@@ -326,8 +329,47 @@ class MainViewModel(
         mutableServerGroupState(uiState.value.selectedGroupId).value.servers
 
     // ---------- Action handler ----------
+    private val _lockedIds = MutableStateFlow<Set<String>>(emptySet())
+    val lockedIds = _lockedIds.asStateFlow()
+    private val _pinBusy = MutableStateFlow(false)
+    val pinBusy = _pinBusy.asStateFlow()
+    private val _pinRevision = MutableStateFlow(0)
+    val pinRevision = _pinRevision.asStateFlow()
+
+    private fun setPin(action: MainAction.SetPin) {
+        if (!_pinBusy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                val result = withContext(ioDispatcher) {
+                    MmkvManager.updatePin(action.id, action.op, action.old, action.pin, action.repeat).also {
+                        _lockedIds.value = MmkvManager.lockedGroups()
+                    }
+                }
+                when (result) {
+                    PinResult.OK -> {
+                        _pinRevision.value++
+                        setupGroupTab(forceRefresh = true)
+                        toast(R.string.toast_success)
+                    }
+                    PinResult.INVALID -> toastError(R.string.pin_invalid)
+                    PinResult.WRONG -> toastError(R.string.pin_wrong)
+                    PinResult.WAIT -> toastError(R.string.pin_wait)
+                    PinResult.FAILED -> toastError(R.string.toast_failure)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Group PIN operation failed", e)
+                toastError(R.string.toast_failure)
+            } finally {
+                _pinBusy.value = false
+            }
+        }
+    }
+
     fun onAction(action: MainAction) {
         when (action) {
+            is MainAction.SetPin -> setPin(action)
             is MainAction.SetDensity -> updatePreferences { it.copy(density = action.value) }
             is MainAction.ToggleMark -> updatePreferences { it.toggle(action.guid, action.pin) }
             MainAction.Initialize -> initialize()
@@ -354,7 +396,7 @@ class MainViewModel(
             MainAction.LocateHandled -> consumeLocateTarget()
             MainAction.RefreshLine -> refreshEndpoint()
             is MainAction.ShareQRCode -> {
-                if (isFreeServer(action.guid)) return
+                if (isFreeServer(action.guid) || GroupLocks.protects(lockedIds.value, dataSource.decodeServerConfig(action.guid)?.subscriptionId)) return
                 val bitmap = dataSource.share2QRCode(action.guid)
                 _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
             }
@@ -535,6 +577,7 @@ class MainViewModel(
                 if (forceRefresh) {
                     cacheMutex.withLock { groupDataCache.clear() }
                 }
+                _lockedIds.value = dataSource.lockedIds()
                 val groups = dataSource.getSubscriptions().map {
                     GroupMapItem(
                         id = it.guid,
@@ -723,7 +766,7 @@ class MainViewModel(
                         currentServers().map { it.guid }
                     }
                     val freeGroupGuids = dataSource.getServerGuidList(AppConfig.FREE_SUBSCRIPTION_ID).toSet()
-                    val list = FreeSubscription.exportableGuids(source, freeGroupGuids) { guid ->
+                    val list = FreeSubscription.exportableGuids(source.filterNot { GroupLocks.protects(lockedIds.value, dataSource.decodeServerConfig(it)?.subscriptionId) }, freeGroupGuids) { guid ->
                         dataSource.decodeServerConfig(guid)?.subscriptionId
                     }
                     val ret = dataSource.shareNonCustomConfigsToClipboard(list)
@@ -743,6 +786,11 @@ class MainViewModel(
     }
 
     private fun removeAllServerAsync() {
+        val group = uiState.value.selectedGroupId
+        if (group in lockedIds.value || (group.isEmpty() && lockedIds.value.isNotEmpty())) {
+            toastError(R.string.toast_action_not_allowed)
+            return
+        }
         launchLoading {
             withContext(ioDispatcher) {
                 try {
@@ -770,6 +818,11 @@ class MainViewModel(
     }
 
     private fun removeDuplicateServerAsync() {
+        val group = uiState.value.selectedGroupId
+        if (group in lockedIds.value || (group.isEmpty() && lockedIds.value.isNotEmpty())) {
+            toastError(R.string.toast_action_not_allowed)
+            return
+        }
         launchLoading {
             withContext(ioDispatcher) {
                 try {
@@ -796,6 +849,11 @@ class MainViewModel(
     }
 
     private fun removeInvalidServerAsync() {
+        val group = uiState.value.selectedGroupId
+        if (group in lockedIds.value || (group.isEmpty() && lockedIds.value.isNotEmpty())) {
+            toastError(R.string.toast_action_not_allowed)
+            return
+        }
         launchLoading {
             withContext(ioDispatcher) {
                 try {
@@ -942,7 +1000,7 @@ class MainViewModel(
     }
 
     fun deleteSubscription(groupId: String) {
-        if (groupId.isEmpty() || FreeSubscription.isFree(groupId)) return
+        if (groupId.isEmpty() || FreeSubscription.isFree(groupId) || groupId in lockedIds.value) return
         viewModelScope.launch(ioDispatcher) {
             dataSource.removeSubscription(groupId)
             cacheMutex.withLock { groupDataCache.clear() }
@@ -980,7 +1038,7 @@ class MainViewModel(
     }
 
     fun removeServerAndRefresh(guid: String) {
-        if (guid == uiState.value.selectedGuid) {
+        if (guid == uiState.value.selectedGuid || GroupLocks.protects(lockedIds.value, dataSource.decodeServerConfig(guid)?.subscriptionId)) {
             toast(R.string.toast_action_not_allowed)
             return
         }

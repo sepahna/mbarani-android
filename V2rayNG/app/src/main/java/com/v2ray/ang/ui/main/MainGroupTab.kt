@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Dialog
+import com.v2ray.ang.handler.PinOperation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +85,7 @@ fun GroupTabBar(
     onTabLongClick: (GroupMapItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val locks by mainViewModel.lockedIds.collectAsStateWithLifecycle()
     val selectedIndex = selectedTabIndex.coerceIn(0, groups.lastIndex)
     val colors = MaterialTheme.colorScheme
     // The plain surface color equals the screen background in dark mode, so the bar needs its own tone there.
@@ -114,6 +116,7 @@ fun GroupTabBar(
                             }
                             GroupTabItem(
                                 group = group,
+                                locked = group.id in locks,
                                 selected = index == selectedIndex,
                                 serverFlow = serverFlow,
                                 onClick = { onTabClick(index) },
@@ -175,6 +178,7 @@ private fun EqualOrNaturalTabsLayout(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GroupTabItem(
+    locked: Boolean,
     group: GroupMapItem,
     selected: Boolean,
     serverFlow: StateFlow<List<ServersCache>>,
@@ -223,7 +227,7 @@ private fun GroupTabItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = group.remarks,
+            text = if (locked) "🔒 ${group.remarks}" else group.remarks,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             color = if (selected) colors.primary else colors.onSurfaceVariant,
@@ -254,6 +258,8 @@ private fun GroupTabItem(
 
 @Composable
 internal fun GroupTabActionDialog(
+    locked: Boolean,
+    onPin: (PinOperation) -> Unit,
     name: String,
     allowRename: Boolean,
     allowEdit: Boolean,
@@ -266,7 +272,7 @@ internal fun GroupTabActionDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.padding(top = 20.dp, bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 8.dp)) {
                 Text(
                     name,
                     modifier = Modifier.padding(horizontal = 24.dp),
@@ -308,6 +314,14 @@ internal fun GroupTabActionDialog(
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.action_cancel), modifier = Modifier.fillMaxWidth())
+                }
+                if (allowRename) {
+                    TextButton(onClick = { onPin(if (locked) PinOperation.UNLOCK else PinOperation.LOCK) }) {
+                        Text(stringResource(if (locked) R.string.pin_unlock else R.string.pin_lock), Modifier.fillMaxWidth())
+                    }
+                    if (locked) TextButton(onClick = { onPin(PinOperation.CHANGE) }) {
+                        Text(stringResource(R.string.pin_change), Modifier.fillMaxWidth())
+                    }
                 }
             }
         }

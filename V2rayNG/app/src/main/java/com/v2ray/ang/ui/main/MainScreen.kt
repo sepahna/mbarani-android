@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.FreeSubscription
+import com.v2ray.ang.handler.GroupLocks
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.compose.ConfirmDialog
@@ -50,6 +51,11 @@ fun MainScreen(
     val preferences by mainViewModel.serverPreferences.collectAsStateWithLifecycle()
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
+    val locked by mainViewModel.lockedIds.collectAsStateWithLifecycle()
+    val revision by mainViewModel.pinRevision.collectAsStateWithLifecycle()
+    val busy by mainViewModel.pinBusy.collectAsStateWithLifecycle()
+    var prompt by remember(revision) { mutableStateOf<Pair<String, com.v2ray.ang.handler.PinOperation>?>(null) }
+    prompt?.let { (id, op) -> GroupPinDialog(id, op, busy, { prompt = null }, onAction) }
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
     val displayText = mainViewModel.formatStatus(uiState.status)
@@ -145,9 +151,11 @@ fun MainScreen(
             profile = profile,
             more = more,
             allowShareAndEdit = !FreeSubscription.isFree(profile.subscriptionId) &&
-                !FreeSubscription.isFree(uiState.selectedGroupId),
+                !FreeSubscription.isFree(uiState.selectedGroupId) && !GroupLocks.protects(locked, profile.subscriptionId) && uiState.selectedGroupId !in locked,
             onDismiss = { shareTarget = null },
             onAction = onAction,
+            protectedGroup = GroupLocks.protects(locked, profile.subscriptionId) || uiState.selectedGroupId in locked,
+            fullExport = locked.isEmpty(),
             onRemove = removeServer,
         )
     }
@@ -157,9 +165,11 @@ fun MainScreen(
     tabMenu?.let { group ->
         GroupTabActionDialog(
             name = group.remarks,
+            locked = group.id in locked,
+            onPin = { op -> tabMenu = null; prompt = group.id to op },
             allowRename = group.id != AppConfig.FREE_SUBSCRIPTION_ID,
-            allowEdit = group.id != AppConfig.FREE_SUBSCRIPTION_ID,
-            allowDelete = group.id != AppConfig.FREE_SUBSCRIPTION_ID,
+            allowEdit = group.id !in locked && group.id != AppConfig.FREE_SUBSCRIPTION_ID,
+            allowDelete = group.id !in locked && group.id != AppConfig.FREE_SUBSCRIPTION_ID,
             onMove = {
                 tabMenu = null
                 moveTarget = group
@@ -325,12 +335,12 @@ fun MainScreen(
                             lazyGridStates = lazyGridStates,
                             onSelectServer = { guid -> onAction(MainAction.SelectServer(guid)) },
                             onEditServer = { guid, profile ->
-                                if (!FreeSubscription.isFree(group.id)) {
+                                if (!FreeSubscription.isFree(group.id) && group.id !in locked && !GroupLocks.protects(locked, profile.subscriptionId)) {
                                     onAction(MainAction.EditServer(guid, profile))
                                 }
                             },
                             onShareServer = { guid, profile ->
-                                if (!FreeSubscription.isFree(group.id)) {
+                                if (!FreeSubscription.isFree(group.id) && group.id !in locked && !GroupLocks.protects(locked, profile.subscriptionId)) {
                                     shareTarget = Triple(guid, profile, false)
                                 }
                             },
@@ -338,7 +348,7 @@ fun MainScreen(
                                 shareTarget = Triple(guid, profile, true)
                             },
                             onPingServer = { guid -> onAction(MainAction.TestServerRealPing(guid)) },
-                            usageInfo = group.usageInfo,
+                            usageInfo = group.usageInfo.takeUnless { group.id in locked },
                             groupTitle = group.remarks,
                             onOpenLink = { url -> onAction(MainAction.OpenSubscriptionLink(url)) },
                             contentPadding = PaddingValues(

@@ -221,7 +221,7 @@ class MainActivity : HelperBaseComponentActivity() {
                 promptInstall(apk)
             }.onFailure { error ->
                 if (error is CancellationException) return@onFailure
-                updateUi = updateUi?.copy(error = error.message)
+                updateUi = updateUi?.copy(error = error.message.orEmpty())
             }
         }
     }
@@ -382,7 +382,7 @@ class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun isFreeConfigLocked(guid: String): Boolean {
-        if (FreeSubscription.isFree(mainViewModel.uiState.value.selectedGroupId)) return true
+        if (MmkvManager.protectedServer(guid) || FreeSubscription.isFree(mainViewModel.uiState.value.selectedGroupId)) return true
         return FreeSubscription.isFree(MmkvManager.decodeServerConfig(guid)?.subscriptionId)
     }
 

@@ -13,6 +13,7 @@ data class HomeLineState(
     val downloadBytesPerSecond: Long = 0,
     val sessionUploadBytes: Long = 0,
     val sessionDownloadBytes: Long = 0,
+    val sampleTimes: List<Long> = emptyList(),
     val uploadHistory: List<Float> = emptyList(),
     val downloadHistory: List<Float> = emptyList(),
 )
@@ -23,6 +24,7 @@ fun HomeLineState.withTraffic(
     elapsedMillis: Long,
     sessionUploadBytes: Long,
     sessionDownloadBytes: Long,
+    sampleTime: Long = System.currentTimeMillis(),
 ): HomeLineState {
     val uploadBps = bytesPerSecond(uploadBytes, elapsedMillis)
     val downloadBps = bytesPerSecond(downloadBytes, elapsedMillis)
@@ -31,6 +33,8 @@ fun HomeLineState.withTraffic(
         downloadBytesPerSecond = downloadBps,
         sessionUploadBytes = sessionUploadBytes,
         sessionDownloadBytes = sessionDownloadBytes,
+        sampleTimes = if (elapsedMillis in SAMPLE_MIN_MILLIS..SAMPLE_MAX_MILLIS)
+            (sampleTimes + sampleTime).takeLast(HOME_SPEED_HISTORY_SIZE) else sampleTimes,
         uploadHistory = appendSpeedSample(uploadHistory, uploadBps, elapsedMillis),
         downloadHistory = appendSpeedSample(downloadHistory, downloadBps, elapsedMillis),
     )
@@ -41,6 +45,7 @@ fun HomeLineState.clearedTraffic(): HomeLineState = copy(
     downloadBytesPerSecond = 0,
     sessionUploadBytes = 0,
     sessionDownloadBytes = 0,
+    sampleTimes = emptyList(),
     uploadHistory = emptyList(),
     downloadHistory = emptyList(),
 )

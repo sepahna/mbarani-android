@@ -35,6 +35,8 @@ data class MainUiState(
  * All possible user interaction intents
  */
 sealed interface MainAction {
+    class SetPin(val id: String, val op: com.v2ray.ang.handler.PinOperation, val old: String,
+                 val pin: String, val repeat: String) : MainAction
     data class SetDensity(val value: ListDensity) : MainAction
     data class ToggleMark(val guid: String, val pin: Boolean) : MainAction
     data object Initialize : MainAction

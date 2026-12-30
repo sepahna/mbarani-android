@@ -137,6 +137,8 @@ class MainRepository(
     override fun getString(resId: Int, vararg formatArgs: Any): String =
         localizedContext.getString(resId, *formatArgs)
 
+    override fun lockedIds() = MmkvManager.lockedGroups()
+
     override fun getSubscriptions(): List<SubscriptionCache> {
         SettingsManager.ensureFreeSubscription()
         val result = mutableListOf<SubscriptionCache>()

@@ -65,6 +65,7 @@ import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.handler.FreeSubscription
+import com.v2ray.ang.handler.GroupLocks
 import com.v2ray.ang.ui.compose.ItemDivider
 import com.v2ray.ang.ui.compose.ReorderableGridItem
 import com.v2ray.ang.ui.compose.ReorderableListItem
@@ -104,6 +105,7 @@ fun GroupPagerPage(
         mainViewModel.serverGroupState(groupId)
     }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
+    val locked by mainViewModel.lockedIds.collectAsStateWithLifecycle()
     val preferences by mainViewModel.serverPreferences.collectAsStateWithLifecycle()
     val displayed = remember(groupState.rows, preferences.pins) {
         preferences.ordered(groupState.rows) { it.guid }
@@ -150,6 +152,7 @@ fun GroupPagerPage(
             )
         } else {
             ServerListPage(
+                locked = locked,
                 rows = displayed,
                 selectedGuid = selectedGuid,
                 locateTarget = locateTarget?.takeIf { it.groupId == groupId },
@@ -246,6 +249,7 @@ private class ServerRowActions(
 
 @Composable
 private fun ServerListPage(
+    locked: Set<String>,
     rows: List<ServerRowUiModel>,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
@@ -270,7 +274,7 @@ private fun ServerListPage(
         } else null
 
         LocateTargetEffect(locateTarget, rows, gridState, onLocateHandled)
-        val allowShareAndEdit = !FreeSubscription.isFree(groupId)
+        val allowShareAndEdit = !FreeSubscription.isFree(groupId) && groupId !in locked
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -286,7 +290,7 @@ private fun ServerListPage(
                         row = row,
                         isSelected = row.guid == selectedGuid,
                         doubleColumnDisplay = true,
-                        allowShareAndEdit = allowShareAndEdit,
+                        allowShareAndEdit = allowShareAndEdit && !GroupLocks.protects(locked, row.profile.subscriptionId) && !FreeSubscription.isFree(row.profile.subscriptionId),
                         actions = actions
                     )
                 }
@@ -316,7 +320,7 @@ private fun ServerListPage(
         } else null
 
         LocateTargetEffect(locateTarget, rows, listState, onLocateHandled)
-        val allowShareAndEdit = !FreeSubscription.isFree(groupId)
+        val allowShareAndEdit = !FreeSubscription.isFree(groupId) && groupId !in locked
 
         LazyColumn(
             state = listState,
@@ -338,7 +342,7 @@ private fun ServerListPage(
                             ServerItemRow(
                                 row = row,
                                 isSelected = row.guid == selectedGuid,
-                                allowShareAndEdit = allowShareAndEdit,
+                                allowShareAndEdit = allowShareAndEdit && !GroupLocks.protects(locked, row.profile.subscriptionId) && !FreeSubscription.isFree(row.profile.subscriptionId),
                                 actions = actions
                             )
                         }
@@ -348,7 +352,7 @@ private fun ServerListPage(
                     ServerItemRow(
                         row = row,
                         isSelected = row.guid == selectedGuid,
-                        allowShareAndEdit = allowShareAndEdit,
+                        allowShareAndEdit = allowShareAndEdit && !GroupLocks.protects(locked, row.profile.subscriptionId) && !FreeSubscription.isFree(row.profile.subscriptionId),
                         actions = actions
                     )
                     ItemDivider()
