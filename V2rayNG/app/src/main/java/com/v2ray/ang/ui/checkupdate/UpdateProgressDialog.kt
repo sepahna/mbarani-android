@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.AppUpdateUi
+import com.v2ray.ang.handler.downloading
 
 @Composable
 fun UpdateProgressDialog(
@@ -85,7 +86,11 @@ private fun UpdateDownloadDialog(
         null
     }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!state.downloading) onDismiss() },
+        properties = androidx.compose.ui.window.DialogProperties(
+            dismissOnClickOutside = !state.downloading,
+            dismissOnBackPress = !state.downloading
+        ),
         title = {
             Text(stringResource(R.string.update_new_version_found, state.version))
         },

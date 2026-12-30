@@ -103,7 +103,7 @@ class CheckUpdateActivity : BaseComponentActivity() {
                 }
             }.onFailure { error ->
                 if (error is CancellationException) return@onFailure
-                updateUi = updateUi?.copy(error = error.message)
+                updateUi = updateUi?.copy(error = error.message.orEmpty())
             }
         }
     }
