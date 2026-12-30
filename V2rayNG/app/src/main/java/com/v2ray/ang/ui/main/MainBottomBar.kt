@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
@@ -63,6 +64,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MainBottomBar(
     displayText: String,
+    saver: Boolean = false,
     isRunning: Boolean,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit
@@ -77,7 +79,7 @@ fun MainBottomBar(
     )
 
     LaunchedEffect(isRunning) {
-        if (!isRunning) {
+        if (!isRunning && !saver) {
             rotationAnim.snapTo(0f)
         }
     }
@@ -120,19 +122,20 @@ fun MainBottomBar(
                 onClick = { onAction(MainAction.UpdateSubscriptions) },
             )
             Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
-                if (isRunning) PowerPulse()
-                FloatingActionButton(
+                if (isRunning && !saver) PowerPulse()
+                Surface(shape = RoundedCornerShape(16.dp), color = powerColor, modifier = Modifier.size(56.dp).combinedClickable(
+                    onLongClick = { onAction(MainAction.Panel(true)) }, onLongClickLabel = stringResource(R.string.sc_panel),
                     onClick = {
-                        if (!isRunning) {
+                        if (!isRunning && !saver) {
                             scope.launch {
                                 rotationAnim.animateTo(720f, animationSpec = tween(durationMillis = 3000))
                             }
                         }
                         onAction(MainAction.ToggleService)
                     },
-                    containerColor = powerColor,
+                )
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         Icon(
                             painter = painterResource(R.drawable.ic_power_24dp),
                             contentDescription = stringResource(if (isRunning) R.string.acc_stop else R.string.acc_start),

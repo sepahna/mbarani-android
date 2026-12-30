@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.main
 
+import androidx.lifecycle.repeatOnLifecycle
 import android.content.Intent
 import android.net.Uri
 import android.net.VpnService
@@ -77,7 +78,7 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private val requestVpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) startV2Ray()
+            if (it.resultCode == RESULT_OK) startV2Ray() else mainViewModel.cancelSmart()
         }
 
     private val profileEditorLauncher =
@@ -146,6 +147,13 @@ class MainActivity : HelperBaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
+        androidx.compose.runtime.LaunchedEffect(mainViewModel) {
+            lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                mainViewModel.ready.collect { guid ->
+                    if (guid != null && mainViewModel.consumeReady(guid)) requestServiceStart()
+                }
+            }
+        }
         MainScreen(
             mainViewModel = mainViewModel,
             speedTestViewModel = speedTestViewModel,
@@ -296,6 +304,7 @@ class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun handleFabAction() {
+        mainViewModel.cancelSmart()
         if (mainViewModel.uiState.value.isRunning) {
             LauncherManager.stopService(this)
         } else {

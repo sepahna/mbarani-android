@@ -51,6 +51,8 @@ fun MainScreen(
     val preferences by mainViewModel.serverPreferences.collectAsStateWithLifecycle()
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
+    val options by mainViewModel.display.collectAsStateWithLifecycle()
+    SessionControls(mainViewModel, uiState, options)
     val locked by mainViewModel.lockedIds.collectAsStateWithLifecycle()
     val revision by mainViewModel.pinRevision.collectAsStateWithLifecycle()
     val busy by mainViewModel.pinBusy.collectAsStateWithLifecycle()
@@ -276,6 +278,7 @@ fun MainScreen(
             },
             bottomBar = {
                 MainBottomBar(
+                    saver = options.saver,
                     displayText = displayText,
                     isRunning = isRunning,
                     isDarkTheme = isDarkTheme,

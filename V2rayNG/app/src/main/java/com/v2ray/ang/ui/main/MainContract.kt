@@ -34,7 +34,13 @@ data class MainUiState(
 /**
  * All possible user interaction intents
  */
+data class GraphOptions(val saver: Boolean = false, val motion: Boolean = true, val style: Int = 0)
+
 sealed interface MainAction {
+    data class Panel(val open: Boolean) : MainAction
+    data object SmartConnect : MainAction
+    data class SessionCommand(val started: Long, val command: String) : MainAction
+    data class Display(val options: GraphOptions) : MainAction
     class SetPin(val id: String, val op: com.v2ray.ang.handler.PinOperation, val old: String,
                  val pin: String, val repeat: String) : MainAction
     data class SetDensity(val value: ListDensity) : MainAction

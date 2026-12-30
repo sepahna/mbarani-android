@@ -22,6 +22,12 @@ import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.FreeSubscription
 import com.v2ray.ang.handler.GroupLocks
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.ConnectionMonitor
+import com.v2ray.ang.handler.SessionInfo
+import com.v2ray.ang.helper.MessageHelper
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import com.v2ray.ang.handler.PinResult
 import com.v2ray.ang.handler.SubscriptionInfoParser
 import com.v2ray.ang.ui.base.BaseViewModel
@@ -97,6 +103,73 @@ class MainViewModel(
     val homeLine: StateFlow<HomeLineState> = _homeLine.asStateFlow()
     private var lineLookupJob: Job? = null
 
+    internal val panel = MutableStateFlow(false)
+    internal val display = MutableStateFlow(GraphOptions())
+    private var smartId: String? = null
+    private var smartGroup: String? = null
+    private val measured = mutableMapOf<String, Long>()
+    internal val ready = MutableStateFlow<String?>(null)
+    private var pendingGuid: String? = null
+    private var previousSession = SessionInfo()
+    internal val session = flow {
+        while (true) {
+            emit(if (uiState.value.isRunning) ConnectionMonitor.readInfo() else SessionInfo())
+            kotlinx.coroutines.delay(1000)
+        }
+    }.flowOn(ioDispatcher).onEach { next ->
+        if (next.switches > 0 && (next.started != previousSession.started || next.switches != previousSession.switches)) {
+            refreshSelectedGuid()
+            refreshEndpoint(settle = true)
+        }
+        previousSession = next
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), SessionInfo())
+
+    private fun sessionCommand(started: Long, command: String) {
+        MessageHelper.sendMsg2ServiceForResult(getApplication<Application>(), AppConfig.MSG_SESSION_CONTROL,
+            "$started|$command") { if (!it) toastError(R.string.toast_action_not_allowed) }
+    }
+
+    internal fun cancelSmart() {
+        if (smartId != null && smartId == testRequests.bulk?.id) cancelAllPing()
+        smartId = null
+        smartGroup = null
+        pendingGuid = null
+        ready.value = null
+        measured.clear()
+    }
+
+    internal fun consumeReady(guid: String): Boolean {
+        if (ready.value != guid || uiState.value.isRunning || smartId == null ||
+            smartGroup != uiState.value.selectedGroupId || currentServers().none { it.guid == guid }) {
+            cancelSmart()
+            return false
+        }
+        cancelSmart()
+        updateSelectedGuid(guid)
+        pendingGuid = guid
+        return true
+    }
+
+    private fun chooseSmart(request: MainTestRequests.Bulk) {
+        val samples = measured.toMap()
+        val stars = preferences.value.stars
+        viewModelScope.launch {
+            val winner = withContext(ioDispatcher) {
+                val members = dataSource.getServerGuidList(request.groupId).filter {
+                    samples.containsKey(it) && dataSource.decodeServerConfig(it)?.let { profile ->
+                        SessionInfo.member(request.groupId, profile.subscriptionId)
+                    } == true
+                }
+                SessionInfo.best(members, stars, samples)
+            }
+            if (request.id != smartId || request.groupId != uiState.value.selectedGroupId || uiState.value.isRunning) return@launch
+            if (winner == null) {
+                cancelSmart()
+                toastError(R.string.sc_none)
+            } else ready.value = winner
+        }
+    }
+
     // ---------- Keyword filtering ----------
     @Volatile
     private var keywordFilter: String = ""
@@ -161,11 +234,19 @@ class MainViewModel(
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
             MainServiceEvent.StateStartSuccess -> {
+                pendingGuid?.let { guid ->
+                    pendingGuid = null
+                    viewModelScope.launch {
+                        val active = withContext(ioDispatcher) { ConnectionMonitor.readInfo() }
+                        if (uiState.value.isRunning) sessionCommand(active.started, "smart|$guid")
+                    }
+                }
                 toastSuccess(R.string.toast_services_success)
                 updateRunningState(true)
             }
 
             is MainServiceEvent.StateStartFailure -> {
+                pendingGuid = null
                 if (!event.message.isNullOrBlank()) {
                     toastError(event.message)
                 } else {
@@ -174,7 +255,10 @@ class MainViewModel(
                 updateRunningState(false)
             }
 
-            MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            MainServiceEvent.StateStopSuccess -> {
+                pendingGuid = null
+                updateRunningState(false)
+            }
             is MainServiceEvent.Traffic -> {
                 if (!uiState.value.isRunning) return
                 _homeLine.update { state ->
@@ -203,6 +287,7 @@ class MainViewModel(
                     return
                 }
                 val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
+                if (smartId == request.id) measured[event.result.guid] = event.result.delayMillis
                 queueTestResult(event.result, request)
             }
 
@@ -235,6 +320,7 @@ class MainViewModel(
                 val singleCancelled = testRequests.completeSingle(event.requestId) != null
                 val bulkCancelled = testRequests.completeBulk(event.requestId) != null
                 if (bulkCancelled) cancelPendingTestResults()
+                if (event.requestId == smartId) cancelSmart()
                 if (singleCancelled || bulkCancelled) resetTestStatus()
             }
         }
@@ -369,6 +455,25 @@ class MainViewModel(
 
     fun onAction(action: MainAction) {
         when (action) {
+            is MainAction.Panel -> panel.value = action.open
+            is MainAction.SessionCommand -> sessionCommand(action.started, action.command)
+            is MainAction.Display -> {
+                display.value = action.options
+                viewModelScope.launch(preloadDispatcher) {
+                    MmkvManager.encodeSettings(SessionInfo.SAVER, action.options.saver)
+                    MmkvManager.encodeSettings(SessionInfo.MOTION, action.options.motion)
+                    MmkvManager.encodeSettings(SessionInfo.STYLE, action.options.style)
+                }
+            }
+            MainAction.SmartConnect -> {
+                if (uiState.value.isRunning || uiState.value.isTesting || uiState.value.selectedGroupId.isBlank()
+                    || keywordFilter.isNotBlank() || currentServers().isEmpty()) {
+                    toastError(R.string.sc_group)
+                } else {
+                    panel.value = false
+                    testAllRealPing(smart = true)
+                }
+            }
             is MainAction.SetPin -> setPin(action)
             is MainAction.SetDensity -> updatePreferences { it.copy(density = action.value) }
             is MainAction.ToggleMark -> updatePreferences { it.toggle(action.guid, action.pin) }
@@ -427,6 +532,11 @@ class MainViewModel(
 
     // ---------- Initialization ----------
     fun initialize() {
+        viewModelScope.launch(preloadDispatcher) {
+            display.value = GraphOptions(MmkvManager.decodeSettingsBool(SessionInfo.SAVER),
+                MmkvManager.decodeSettingsBool(SessionInfo.MOTION, true),
+                MmkvManager.decodeSettingsInt(SessionInfo.STYLE, 0).coerceIn(0, 3))
+        }
         refreshEndpoint()
         viewModelScope.launch(preloadDispatcher) {
             try {
@@ -924,6 +1034,7 @@ class MainViewModel(
         if (_uiState.value.groups.none { it.id == id }) return
         mutableServerGroupState(id)
         if (uiState.value.selectedGroupId != id) {
+            cancelSmart()
             dataSource.setSelectedSubscriptionId(id)
             _uiState.update { it.copy(selectedGroupId = id) }
         }
@@ -965,6 +1076,7 @@ class MainViewModel(
 
     fun filterConfig(keyword: String) {
         if (keyword == keywordFilter) return
+        if (smartId != null) cancelSmart()
         keywordFilter = keyword
         filterJob?.cancel()
         filterJob = viewModelScope.launch(defaultDispatcher) {
@@ -979,6 +1091,7 @@ class MainViewModel(
     }
 
     fun updateSelectedGuid(guid: String) {
+        cancelSmart()
         if (guid != uiState.value.selectedGuid && _homeLine.value.throughVpn) {
             lineLookupJob?.cancel()
             _homeLine.update { it.awaitingEndpoint() }
@@ -1068,6 +1181,10 @@ class MainViewModel(
 
     // ---------- Testing ----------
     fun cancelAllPing() {
+        smartId = null
+        smartGroup = null
+        ready.value = null
+        measured.clear()
         bulkTestJob?.cancel()
         bulkTestJob = null
         testRequests.cancelBulk()
@@ -1088,7 +1205,7 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
+    fun testAllRealPing(onlyTcp: Boolean = false, smart: Boolean = false) {
         cancelAllPing()
         val groupId = uiState.value.selectedGroupId
         val servers = currentServers()
@@ -1109,9 +1226,20 @@ class MainViewModel(
             )
         }
         val request = testRequests.beginBulk(groupId, serverGuids.size)
+        if (smart) {
+            smartId = request.id
+            smartGroup = groupId
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(300_000)
+                if (smartId == request.id) {
+                    cancelSmart()
+                    toastError(R.string.sc_none)
+                }
+            }
+        }
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
-            subscriptionId = groupId,
+            subscriptionId = if (smart) "" else groupId,
             serverGuids = serverGuids,
             onlyTcp = onlyTcp
         )
@@ -1200,6 +1328,7 @@ class MainViewModel(
 
     private fun onTestsFinished(requestId: String) {
         val request = testRequests.completeBulk(requestId) ?: return
+        if (request.id == smartId) chooseSmart(request)
         _uiState.update {
             it.copy(
                 isTesting = testRequests.isTesting,

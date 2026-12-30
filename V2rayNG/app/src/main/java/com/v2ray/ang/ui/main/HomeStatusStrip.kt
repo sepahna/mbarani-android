@@ -36,7 +36,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +61,7 @@ fun HomeStatusStrip(
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val downColor = if (dark) Color(0xFF2DD4BF) else DownloadColor
     val upColor = if (dark) Color(0xFFB99BFF) else UploadColor
+    val options by mainViewModel.display.collectAsStateWithLifecycle()
     val line by mainViewModel.homeLine.collectAsStateWithLifecycle()
     var showFullIp by rememberSaveable(line.ipAddress) { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
@@ -110,7 +111,6 @@ fun HomeStatusStrip(
     ) {
         Column(
             modifier = Modifier
-                .clearAndSetSemantics {}
                 .padding(horizontal = 12.dp, vertical = 5.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
@@ -122,7 +122,7 @@ fun HomeStatusStrip(
                         .padding(horizontal = 6.dp)
                 ) {
                     Text(
-                        text = label,
+                        text = label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -158,13 +158,14 @@ fun HomeStatusStrip(
                         )
                     }
                 }
-                Text(text = "●", color = if (line.throughVpn && !line.ipAddress.isNullOrBlank()) (if (dark) Color(0xFF42CE91) else Color(0xFF1B8A4A)) else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                SessionBadge(mainViewModel, line.throughVpn, options)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SpeedTile(downloadText, downColor, Modifier.weight(1f))
                 SpeedTile(uploadText, upColor, Modifier.weight(1f))
             }
-            SpeedSparkline(
+            if (options.style != 3) SpeedSparkline(
+                options = options,
                 download = chart.downloadHistory,
                 upload = chart.uploadHistory,
                 cursor = cursor,
@@ -172,7 +173,7 @@ fun HomeStatusStrip(
                 uploadColor = upColor,
                 modifier = Modifier.fillMaxWidth().height(28.dp).scrubRibbon(chart.downloadHistory.isNotEmpty()) { x ->
                     frozen = if (x == null) null else chart
-                    cursor = x?.let { ribbonIndex(it, chart.downloadHistory.size) }
+                    cursor = x?.let { ribbonIndex(if (options.style == 0) (if (it > .5f) it * 2 - 1 else it * 2) else it, chart.downloadHistory.size) }
                 }
             )
             Text(
@@ -201,6 +202,7 @@ private fun SpeedTile(value: String, color: Color, modifier: Modifier = Modifier
 
 @Composable
 private fun SpeedSparkline(
+    options: GraphOptions,
     download: List<Float>,
     upload: List<Float>,
     cursor: Int?,
@@ -211,8 +213,10 @@ private fun SpeedSparkline(
     var previousDown by remember { mutableStateOf(download) }
     var previousUp by remember { mutableStateOf(upload) }
     val progress = remember { Animatable(1f) }
-    LaunchedEffect(download, upload, cursor == null) {
-        if (cursor == null && download.isNotEmpty() && (previousDown != download || previousUp != upload)) {
+    val animate = options.motion && !options.saver
+    LaunchedEffect(download, upload, cursor == null, animate) {
+        if (!animate) progress.snapTo(1f)
+        if (animate && cursor == null && download.isNotEmpty() && (previousDown != download || previousUp != upload)) {
             progress.snapTo(0f)
             progress.animateTo(1f, tween(250))
         }
@@ -220,12 +224,44 @@ private fun SpeedSparkline(
         previousUp = upload
     }
     Canvas(modifier = modifier) {
-        val fraction = if (cursor != null) 1f else progress.value
+        val fraction = if (!animate || cursor != null) 1f else progress.value
         fun interpolate(values: List<Float>, old: List<Float>) =
             if (fraction >= 1f) values else values.mapIndexed { i, current ->
                 val from = old.getOrNull(i) ?: current
                 from + (current - from) * fraction
             }
+        val down = interpolate(download, previousDown)
+        val up = interpolate(upload, previousUp)
+        if (options.style == 0) {
+            val padding = size.width / 2 + 4.dp.toPx()
+            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            for (first in listOf(true, false)) {
+                val left = first != rtl
+                val values = if (first) down else up
+                val color = if (first) downloadColor else uploadColor
+                inset(if (left) 0f else padding, 0f, if (left) padding else 0f, 0f) {
+                    drawLine(color.copy(alpha = .2f), Offset(0f, size.height), Offset(size.width, size.height))
+                    drawSpeedPath(values, color, maxOf(1f, values.maxOrNull() ?: 0f), cursor)
+                }
+            }
+            return@Canvas
+        }
+        if (options.style == 1) {
+            val peak = maxOf(1f, down.maxOrNull() ?: 0f, up.maxOrNull() ?: 0f)
+            fun dots(values: List<Float>, color: Color, direction: Float) {
+                values.forEachIndexed { index, value ->
+                    val count = kotlin.math.ceil(value * 4 / peak).toInt()
+                    for (row in 0..3) {
+                        val point = Offset(ribbonX(index, values.size), size.height * (.5f + direction * (row + .5f) / 8))
+                        drawCircle(if (row < count || cursor == index) color else color.copy(alpha = .13f),
+                            1.15.dp.toPx(), point)
+                    }
+                }
+            }
+            dots(down, downloadColor, -1f)
+            dots(up, uploadColor, 1f)
+            return@Canvas
+        }
         for (i in 1..3) {
             val y = size.height * i / 4f
             drawLine(Color.Gray.copy(alpha = 0.15f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
@@ -241,8 +277,8 @@ private fun SpeedSparkline(
             val x = ribbonX(cursor, download.size)
             drawLine(downloadColor.copy(alpha = .65f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
         }
-        drawSpeedPath(interpolate(download, previousDown), downloadColor, scale, cursor)
-        drawSpeedPath(interpolate(upload, previousUp), uploadColor, scale, cursor)
+        drawSpeedPath(down, downloadColor, scale, cursor)
+        drawSpeedPath(up, uploadColor, scale, cursor)
     }
 }
 
