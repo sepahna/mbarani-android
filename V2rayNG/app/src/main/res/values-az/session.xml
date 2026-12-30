@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">Bağlantı idarəsi</string>
+    <string name="sc_smart">Ağıllı bağlantı</string>
+    <string name="sc_group">Dolu qrup seçin və axtarışı təmizləyin</string>
+    <string name="sc_none">Qrupda əlçatan server yoxdur</string>
+    <string name="sc_pref">Yalnız bu qrupu yoxlayır. Ulduzlulara üstünlük verir və iki uğursuz yoxlamadan sonra serveri dəyişir.</string>
+    <string name="sc_manual">Avtomatik keçidi dayandır</string>
+    <string name="sc_quality">Bağlantı keyfiyyəti</string>
+    <string name="sc_wait">Yoxlanır</string>
+    <string name="sc_good">Yaxşı</string>
+    <string name="sc_fair">Orta</string>
+    <string name="sc_weak">Zəif</string>
+    <string name="sc_lost">Cavab yoxdur</string>
+    <string name="sc_time">Bağlantı müddəti</string>
+    <string name="sc_auto">Avtomatik ayırma</string>
+    <string name="sc_minutes">Dəqiqə</string>
+    <string name="sc_apply">Təyin et</string>
+    <string name="sc_cancel">Taymeri ləğv et</string>
+    <string name="sc_left">Qalıb</string>
+    <string name="sc_saver">Enerjiyə qənaət</string>
+    <string name="sc_note">Daha az yoxlama və yeniləmə, qrafik animasiyası olmadan</string>
+    <string name="sc_animation">Qrafik animasiyası</string>
+    <string name="sc_graph">Sürət qrafiki</string>
+    <string name="sc_dual">İkili</string>
+    <string name="sc_dots">Nöqtələr</string>
+    <string name="sc_classic">Klassik</string>
+    <string name="sc_off">Sönülü</string>
+    <string name="sc_close">Hazır</string>
+    <string name="sc_range">1–1440 dəqiqə</string>
+</resources>
