@@ -10,11 +10,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ir.mbarani.client.ribbonbeta"
+        applicationId = "ir.mbarani.client.sessiontest.ribbonbeta"
         minSdk = 24
         targetSdk = 37
-        versionCode = 798
-        versionName = "2.3.53-beta.1"
+        versionCode = 799
+        versionName = "2.3.53-beta.2"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
