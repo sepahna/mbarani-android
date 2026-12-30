@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayBaran</string>
-    <string name="app_widget_name">v2rayBaran</string>
-    <string name="app_tile_name">v2rayBaran</string>
+    <string name="app_name" translatable="false">v2rayBaran β</string>
+    <string name="app_widget_name">v2rayBaran β</string>
+    <string name="app_tile_name">v2rayBaran β</string>
     <string name="app_tile_first_use">এই ফিচারটি প্রথম ব্যবহার করা হচ্ছে, সার্ভার যোগ করতে অ্যাপটি ব্যবহার করুন</string>
     <string name="navigation_drawer_open">নেভিগেশন ড্রয়ার খোলুন</string>
     <string name="navigation_drawer_close">নেভিগেশন ড্রয়ার বন্ধ করুন</string>
@@ -639,4 +639,15 @@
     <string name="pin_add">উপরে পিন করুন</string>
     <string name="pin_remove">পিন সরান</string>
     <string name="yesterday_usage">গতকাল</string>
+    <string name="pin_lock">লক করুন</string>
+    <string name="pin_unlock">আনলক করুন</string>
+    <string name="pin_change">পিন বদলান</string>
+    <string name="pin_current">বর্তমান পিন</string>
+    <string name="pin_new">নতুন পিন (৪–১৬ সংখ্যা)</string>
+    <string name="pin_confirm">পিন নিশ্চিত করুন</string>
+    <string name="pin_locked">লক করা গ্রুপ</string>
+    <string name="pin_invalid">৪–১৬ সংখ্যার একই পিন দুবার লিখুন</string>
+    <string name="pin_wrong">ভুল পিন</string>
+    <string name="pin_wait">এক মিনিট পরে চেষ্টা করুন</string>
+    <string name="pin_backup">ব্যাকআপ বা পুনরুদ্ধারের আগে সব গ্রুপ আনলক করুন</string>
 </resources>
