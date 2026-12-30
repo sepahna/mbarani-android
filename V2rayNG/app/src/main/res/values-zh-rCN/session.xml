@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">连接控制</string>
+    <string name="sc_smart">智能连接</string>
+    <string name="sc_group">请选择非空分组并清除搜索</string>
+    <string name="sc_none">此分组中没有可用服务器</string>
+    <string name="sc_pref">仅测试此分组，优先使用收藏的服务器。连续两次检测失败后自动切换。</string>
+    <string name="sc_manual">停止自动切换</string>
+    <string name="sc_quality">连接质量</string>
+    <string name="sc_wait">检测中</string>
+    <string name="sc_good">良好</string>
+    <string name="sc_fair">一般</string>
+    <string name="sc_weak">较差</string>
+    <string name="sc_lost">无响应</string>
+    <string name="sc_time">连接时长</string>
+    <string name="sc_auto">自动断开</string>
+    <string name="sc_minutes">分钟</string>
+    <string name="sc_apply">设置定时器</string>
+    <string name="sc_cancel">取消定时器</string>
+    <string name="sc_left">剩余</string>
+    <string name="sc_saver">省电模式</string>
+    <string name="sc_note">降低检测和刷新频率并停用图表动画</string>
+    <string name="sc_animation">图表动画</string>
+    <string name="sc_graph">速度图</string>
+    <string name="sc_dual">双图</string>
+    <string name="sc_dots">点阵</string>
+    <string name="sc_classic">经典</string>
+    <string name="sc_off">关闭</string>
+    <string name="sc_close">完成</string>
+    <string name="sc_range">1–1440 分钟</string>
+</resources>
