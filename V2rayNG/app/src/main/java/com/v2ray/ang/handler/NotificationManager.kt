@@ -39,8 +39,8 @@ object NotificationManager {
     private const val QUERY_INTERVAL_MS = 1000L
 
     private var lastQueryTime = 0L
-    private var sessionUploadBytes = 0L
-    private var sessionDownloadBytes = 0L
+    @Volatile private var sessionUploadBytes = 0L
+    @Volatile private var sessionDownloadBytes = 0L
     private var mBuilder: NotificationCompat.Builder? = null
     private var speedNotificationJob: Job? = null
     private var mNotificationManager: NotificationManager? = null
@@ -62,7 +62,7 @@ object NotificationManager {
         speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
                 lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
-                delay(QUERY_INTERVAL_MS)
+                delay(if (MmkvManager.decodeSettingsBool(SessionInfo.SAVER)) 2000L else QUERY_INTERVAL_MS)
             }
         }
     }
