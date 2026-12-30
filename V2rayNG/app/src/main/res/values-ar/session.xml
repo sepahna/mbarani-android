@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">التحكم بالاتصال</string>
+    <string name="sc_smart">اتصال ذكي</string>
+    <string name="sc_group">اختر مجموعة غير فارغة وامسح البحث</string>
+    <string name="sc_none">لا توجد خوادم متاحة في هذه المجموعة</string>
+    <string name="sc_pref">يختبر هذه المجموعة فقط ويفضل الخوادم المميزة ويبدل بعد فشل فحصين.</string>
+    <string name="sc_manual">إيقاف التبديل الآلي</string>
+    <string name="sc_quality">جودة الاتصال</string>
+    <string name="sc_wait">جارٍ الفحص</string>
+    <string name="sc_good">جيدة</string>
+    <string name="sc_fair">متوسطة</string>
+    <string name="sc_weak">ضعيفة</string>
+    <string name="sc_lost">لا استجابة</string>
+    <string name="sc_time">مدة الاتصال</string>
+    <string name="sc_auto">قطع تلقائي</string>
+    <string name="sc_minutes">دقائق</string>
+    <string name="sc_apply">ضبط المؤقت</string>
+    <string name="sc_cancel">إلغاء المؤقت</string>
+    <string name="sc_left">المتبقي</string>
+    <string name="sc_saver">توفير البطارية</string>
+    <string name="sc_note">فحوص وتحديثات أقل مع إيقاف حركة الرسم</string>
+    <string name="sc_animation">حركة الرسم</string>
+    <string name="sc_graph">مخطط السرعة</string>
+    <string name="sc_dual">مزدوج</string>
+    <string name="sc_dots">نقاط</string>
+    <string name="sc_classic">تقليدي</string>
+    <string name="sc_off">إيقاف</string>
+    <string name="sc_close">تم</string>
+    <string name="sc_range">١–١٤٤٠ دقيقة</string>
+</resources>
