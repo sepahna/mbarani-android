@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayBaran</string>
-    <string name="app_widget_name">v2rayBaran</string>
-    <string name="app_tile_name">v2rayBaran</string>
+    <string name="app_name" translatable="false">v2rayBaran β</string>
+    <string name="app_widget_name">v2rayBaran β</string>
+    <string name="app_tile_name">v2rayBaran β</string>
     <string name="app_tile_first_use">Добавьте профиль в приложении перед использованием этой функции.</string>
     <string name="navigation_drawer_open">Открыть панель навигации</string>
     <string name="navigation_drawer_close">Закрыть панель навигации</string>
@@ -643,4 +643,15 @@
     <string name="pin_add">Закрепить вверху</string>
     <string name="pin_remove">Открепить</string>
     <string name="yesterday_usage">Вчера</string>
+    <string name="pin_lock">Заблокировать</string>
+    <string name="pin_unlock">Разблокировать</string>
+    <string name="pin_change">Сменить PIN</string>
+    <string name="pin_current">Текущий PIN</string>
+    <string name="pin_new">Новый PIN (4–16 цифр)</string>
+    <string name="pin_confirm">Повторите PIN</string>
+    <string name="pin_locked">Группа заблокирована</string>
+    <string name="pin_invalid">Введите от 4 до 16 цифр и повторите PIN</string>
+    <string name="pin_wrong">Неверный PIN</string>
+    <string name="pin_wait">Повторите через минуту</string>
+    <string name="pin_backup">Разблокируйте все группы перед копированием или восстановлением</string>
 </resources>
