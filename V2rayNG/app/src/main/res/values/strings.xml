@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayBaran</string>
-    <string name="app_widget_name">v2rayBaran</string>
-    <string name="app_tile_name">v2rayBaran</string>
+    <string name="app_name" translatable="false">v2rayBaran β</string>
+    <string name="app_widget_name">v2rayBaran β</string>
+    <string name="app_tile_name">v2rayBaran β</string>
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
@@ -694,4 +694,15 @@
     <string name="pin_add">Pin to top</string>
     <string name="pin_remove">Unpin</string>
     <string name="yesterday_usage">Yesterday</string>
+    <string name="pin_lock">Lock</string>
+    <string name="pin_unlock">Unlock</string>
+    <string name="pin_change">Change PIN</string>
+    <string name="pin_current">Current PIN</string>
+    <string name="pin_new">New PIN (4–16 digits)</string>
+    <string name="pin_confirm">Confirm PIN</string>
+    <string name="pin_locked">Locked group</string>
+    <string name="pin_invalid">Enter 4–16 digits and confirm the same PIN</string>
+    <string name="pin_wrong">Incorrect PIN</string>
+    <string name="pin_wait">Too many attempts. Try again in a minute</string>
+    <string name="pin_backup">Unlock all groups before backup or restore</string>
 </resources>
