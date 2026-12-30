@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayBaran</string>
-    <string name="app_widget_name">v2rayBaran</string>
-    <string name="app_tile_name">v2rayBaran</string>
+    <string name="app_name" translatable="false">v2rayBaran β</string>
+    <string name="app_widget_name">v2rayBaran β</string>
+    <string name="app_tile_name">v2rayBaran β</string>
     <string name="app_tile_first_use">سی کرت ٱولی و کار بوردن ای ویژیی، ٱول ز من برنومه ی سرور ازاف کۊنین</string>
     <string name="navigation_drawer_open">گۊشیڌن نومگه کشاری</string>
     <string name="navigation_drawer_close">بستن نومگه کشاری</string>
@@ -639,4 +639,15 @@
     <string name="pin_add">پین بالای لیست</string>
     <string name="pin_remove">برداشتن پین</string>
     <string name="yesterday_usage">دیروز</string>
+    <string name="pin_lock">قفل کردن</string>
+    <string name="pin_unlock">وا کردن قفل</string>
+    <string name="pin_change">عوض کردن رمز</string>
+    <string name="pin_current">رمز فعلی</string>
+    <string name="pin_new">رمز نو (۴ تا ۱۶ رقم)</string>
+    <string name="pin_confirm">تکرار رمز</string>
+    <string name="pin_locked">دسته قفل شده</string>
+    <string name="pin_invalid">رمز باید ۴ تا ۱۶ رقم و با تکرارش یکی باشه</string>
+    <string name="pin_wrong">رمز اشتباهه</string>
+    <string name="pin_wait">یه دقیقه دیگه تلاش کن</string>
+    <string name="pin_backup">پیش از پشتیبان‌گیری یا بازیابی قفل همه دسته‌ها رو وا کن</string>
 </resources>
