@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">کنترل اتصال</string>
+    <string name="sc_smart">اتصال هوشمند</string>
+    <string name="sc_group">یه گروه پُر انتخاب کن و جستجو ره پاک کن</string>
+    <string name="sc_none">هیچ سروری تو ای گروه جواب نداد</string>
+    <string name="sc_pref">تنیا ای گروه تست ابوه. اولویت وا ستاره‌داراس و بعد دو بررسی ناموفق سرور عوض ابوه.</string>
+    <string name="sc_manual">توقف تعویض خودکار</string>
+    <string name="sc_quality">کیفیت اتصال</string>
+    <string name="sc_wait">در حال بررسی</string>
+    <string name="sc_good">خُو</string>
+    <string name="sc_fair">متوسط</string>
+    <string name="sc_weak">ضعیف</string>
+    <string name="sc_lost">بی‌جواب</string>
+    <string name="sc_time">مدت اتصال</string>
+    <string name="sc_auto">قطع خودکار</string>
+    <string name="sc_minutes">دقیقه</string>
+    <string name="sc_apply">تنظیم تایمر</string>
+    <string name="sc_cancel">لغو تایمر</string>
+    <string name="sc_left">مونده</string>
+    <string name="sc_saver">حالت کم‌مصرف</string>
+    <string name="sc_note">کاهش بررسی و به‌روزرسانی و توقف حرکت نمودار</string>
+    <string name="sc_animation">حرکت نمودار</string>
+    <string name="sc_graph">نمودار سرعت</string>
+    <string name="sc_dual">دوتایی</string>
+    <string name="sc_dots">نقطه‌ای</string>
+    <string name="sc_classic">کلاسیک</string>
+    <string name="sc_off">خاموش</string>
+    <string name="sc_close">تمام</string>
+    <string name="sc_range">۱ تا ۱۴۴۰ دقیقه</string>
+</resources>
