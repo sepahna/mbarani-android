@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">Connection controls</string>
+    <string name="sc_smart">Smart Connect</string>
+    <string name="sc_group">Select a nonempty group and clear search</string>
+    <string name="sc_none">No reachable server found in this group</string>
+    <string name="sc_pref">Tests this group only. Favors starred servers and switches after two failed checks.</string>
+    <string name="sc_manual">Stop automatic switching</string>
+    <string name="sc_quality">Connection quality</string>
+    <string name="sc_wait">Checking</string>
+    <string name="sc_good">Good</string>
+    <string name="sc_fair">Fair</string>
+    <string name="sc_weak">Weak</string>
+    <string name="sc_lost">Unreachable</string>
+    <string name="sc_time">Session duration</string>
+    <string name="sc_auto">Auto disconnect</string>
+    <string name="sc_minutes">Minutes</string>
+    <string name="sc_apply">Set timer</string>
+    <string name="sc_cancel">Cancel timer</string>
+    <string name="sc_left">Remaining</string>
+    <string name="sc_saver">Battery saver</string>
+    <string name="sc_note">Less frequent checks and updates, no graph animation</string>
+    <string name="sc_animation">Graph animation</string>
+    <string name="sc_graph">Speed graph</string>
+    <string name="sc_dual">Dual</string>
+    <string name="sc_dots">Dots</string>
+    <string name="sc_classic">Classic</string>
+    <string name="sc_off">Off</string>
+    <string name="sc_close">Done</string>
+    <string name="sc_range">1–1440 minutes</string>
+</resources>
