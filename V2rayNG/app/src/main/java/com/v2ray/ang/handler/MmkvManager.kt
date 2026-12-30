@@ -70,6 +70,26 @@ object MmkvManager {
         ) = Unit
     }
 
+    private val pinStorage by lazy { MMKV.mmkvWithID("GROUP_PINS", MMKV.MULTI_PROCESS_MODE) }
+    fun lockedGroups(): Set<String> = pinStorage.allKeys()?.toSet().orEmpty()
+    fun locked(id: String?): Boolean = !id.isNullOrEmpty() && pinStorage.containsKey(id)
+    fun protectedServer(guid: String): Boolean {
+        val ids = lockedGroups()
+        return ids.isNotEmpty() && (GroupLocks.protects(ids, decodeServerConfig(guid)?.subscriptionId) ||
+            ids.any { guid in decodeServerList(it) })
+    }
+
+    @Synchronized
+    fun updatePin(id: String, op: PinOperation, old: String, pin: String, repeat: String): PinResult {
+        if (id.isEmpty() || FreeSubscription.isFree(id) || decodeSubscription(id) == null) return PinResult.FAILED
+        return GroupLocks.apply(pinStorage.decodeString(id), op, old, pin, repeat, System.currentTimeMillis()) { value ->
+            if (value == null) pinStorage.removeValueForKey(id)
+            else if (!pinStorage.encode(id, value)) return@apply false
+            pinStorage.sync()
+            pinStorage.decodeString(id) == value
+        }
+    }
+
     private val mainStorage by lazy { MMKV.mmkvWithID(ID_MAIN, MMKV.MULTI_PROCESS_MODE) }
     private val profileFullStorage by lazy { MMKV.mmkvWithID(ID_PROFILE_FULL_CONFIG, MMKV.MULTI_PROCESS_MODE) }
     private val serverRawStorage by lazy { MMKV.mmkvWithID(ID_SERVER_RAW, MMKV.MULTI_PROCESS_MODE) }
@@ -667,7 +687,7 @@ object MmkvManager {
      * @param subid The subscription ID.
      */
     fun removeSubscription(subid: String) {
-        if (FreeSubscription.isFree(subid)) return
+        if (FreeSubscription.isFree(subid) || locked(subid)) return
         subStorage.remove(subid)
         val subsList = decodeSubsList()
         subsList.remove(subid)
@@ -733,7 +753,9 @@ object MmkvManager {
      * Copies every MMKV store except the built-in free group, then puts that group back.
      * The free group's configs must not leave the device inside a backup file.
      */
+    @Synchronized
     fun backupAllExceptFreeCategory(dstDir: String): Long {
+        if (lockedGroups().isNotEmpty()) return 0L
         val snapshot = withProfileIndexLock {
             val captured = captureFreeCategory()
             stripFreeCategory()
@@ -751,7 +773,9 @@ object MmkvManager {
      * Restores a backup, then puts the on-device free group back so a backup cannot
      * import or erase it.
      */
+    @Synchronized
     fun restoreAllPreservingFreeCategory(srcDir: String): Long {
+        if (lockedGroups().isNotEmpty()) return 0L
         val snapshot = withProfileIndexLock { captureFreeCategory() }
         val count = MMKV.restoreAllFromDirectory(srcDir)
         withProfileIndexLock {

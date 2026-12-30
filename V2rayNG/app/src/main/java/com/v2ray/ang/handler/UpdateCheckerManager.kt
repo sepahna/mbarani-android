@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 object UpdateCheckerManager {
     suspend fun checkForUpdate(includePreRelease: Boolean = false): CheckUpdateResult =
         withContext(Dispatchers.IO) {
+            if (BuildConfig.APPLICATION_ID.endsWith(".ribbonbeta")) return@withContext CheckUpdateResult(hasUpdate = false)
             val currentVersion = versionParts(BuildConfig.VERSION_NAME)
                 ?: return@withContext CheckUpdateResult(hasUpdate = false)
 

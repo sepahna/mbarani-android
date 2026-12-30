@@ -25,6 +25,8 @@ data class AppUpdateUi(
     val finished: Boolean = false
 )
 
+internal val AppUpdateUi.downloading: Boolean get() = !awaitingChoice && !finished && error == null
+
 object ApkUpdateInstaller {
     suspend fun download(
         context: Context,
@@ -73,6 +75,9 @@ object ApkUpdateInstaller {
                     }
                     return@withContext file
                 }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                file.delete()
+                throw cancelled
             } catch (error: Exception) {
                 lastError = error
                 if (file.exists()) file.delete()

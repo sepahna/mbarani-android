@@ -237,7 +237,7 @@ object SettingsManager {
      * it creates a new default subscription to ensure that ungroup
      **/
     fun removeSubscriptionWithDefault(subid: String) {
-        if (FreeSubscription.isFree(subid)) return
+        if (FreeSubscription.isFree(subid) || MmkvManager.locked(subid)) return
         SubscriptionUpdater.cancelOne(subId = subid)
         // Remove the subscription
         removeSubscription(subid)
