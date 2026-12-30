@@ -69,6 +69,11 @@ abstract class BaseServerActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (editGuid.isNotEmpty() && MmkvManager.protectedServer(editGuid)) {
+            initialConfig = ProfileItem.create(serverConfigType)
+            finish()
+            return
+        }
         val existingConfig = MmkvManager.decodeServerConfig(editGuid)
         initialConfig = existingConfig ?: ProfileItem.create(serverConfigType)
     }
