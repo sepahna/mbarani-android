@@ -59,6 +59,10 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
 
     fun shareBackup(cacheDir: File, appName: String) {
         launchLoading {
+            if (MmkvManager.lockedGroups().isNotEmpty()) {
+                toastError(R.string.pin_backup)
+                return@launchLoading
+            }
             val ret = backupConfigurationToCache(cacheDir, appName)
             if (ret.first) {
                 _viewModelEvent.send(BackupViewModelEvent.ShareFile(ret.second))
@@ -70,6 +74,10 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
 
     fun prepareBackupForUri(cacheDir: File, appName: String, targetUri: Uri) {
         launchLoading {
+            if (MmkvManager.lockedGroups().isNotEmpty()) {
+                toastError(R.string.pin_backup)
+                return@launchLoading
+            }
             val ret = backupConfigurationToCache(cacheDir, appName)
             if (ret.first) {
                 _viewModelEvent.send(BackupViewModelEvent.ExportLocal(ret.second, targetUri))
@@ -81,6 +89,10 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
 
     fun restoreConfiguration(cacheDir: File, zipFile: File) {
         launchLoading {
+            if (MmkvManager.lockedGroups().isNotEmpty()) {
+                toastError(R.string.pin_backup)
+                return@launchLoading
+            }
             val success = performRestore(cacheDir, zipFile)
             if (success) {
                 toastSuccess(R.string.toast_success)
@@ -99,6 +111,10 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         }
 
         launchLoading {
+            if (MmkvManager.lockedGroups().isNotEmpty()) {
+                toastError(R.string.pin_backup)
+                return@launchLoading
+            }
             var tempFile: File? = null
             try {
                 val ret = backupConfigurationToCache(cacheDir, appName)
@@ -139,6 +155,10 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         }
 
         launchLoading {
+            if (MmkvManager.lockedGroups().isNotEmpty()) {
+                toastError(R.string.pin_backup)
+                return@launchLoading
+            }
             var target: File? = null
             try {
                 target = File(cacheDir, "download_${System.currentTimeMillis()}.zip")
