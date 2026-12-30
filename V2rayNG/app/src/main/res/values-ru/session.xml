@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">Управление подключением</string>
+    <string name="sc_smart">Умное подключение</string>
+    <string name="sc_group">Выберите непустую группу и очистите поиск</string>
+    <string name="sc_none">В группе нет доступных серверов</string>
+    <string name="sc_pref">Проверяется только эта группа. Избранные в приоритете. Смена сервера после двух неудачных проверок.</string>
+    <string name="sc_manual">Отключить автосмену</string>
+    <string name="sc_quality">Качество связи</string>
+    <string name="sc_wait">Проверка</string>
+    <string name="sc_good">Хорошее</string>
+    <string name="sc_fair">Среднее</string>
+    <string name="sc_weak">Слабое</string>
+    <string name="sc_lost">Нет ответа</string>
+    <string name="sc_time">Время сеанса</string>
+    <string name="sc_auto">Автоотключение</string>
+    <string name="sc_minutes">Минуты</string>
+    <string name="sc_apply">Задать</string>
+    <string name="sc_cancel">Отменить таймер</string>
+    <string name="sc_left">Осталось</string>
+    <string name="sc_saver">Экономия заряда</string>
+    <string name="sc_note">Реже обновлять данные и проверять связь, без анимации графика</string>
+    <string name="sc_animation">Анимация графика</string>
+    <string name="sc_graph">График скорости</string>
+    <string name="sc_dual">Двойной</string>
+    <string name="sc_dots">Точки</string>
+    <string name="sc_classic">Классика</string>
+    <string name="sc_off">Выкл.</string>
+    <string name="sc_close">Готово</string>
+    <string name="sc_range">1–1440 минут</string>
+</resources>
