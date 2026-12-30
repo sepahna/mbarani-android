@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayBaran</string>
-    <string name="app_widget_name">v2rayBaran</string>
-    <string name="app_tile_name">v2rayBaran</string>
+    <string name="app_name" translatable="false">v2rayBaran β</string>
+    <string name="app_widget_name">v2rayBaran β</string>
+    <string name="app_tile_name">v2rayBaran β</string>
     <string name="app_tile_first_use">Vui lòng thêm một cấu hình vào v2rayNG để sử dụng!</string>
     <string name="navigation_drawer_open">Mở Menu ứng dụng</string>
     <string name="navigation_drawer_close">Đóng Menu ứng dụng</string>
@@ -637,4 +637,15 @@
     <string name="pin_add">Ghim lên đầu</string>
     <string name="pin_remove">Bỏ ghim</string>
     <string name="yesterday_usage">Hôm qua</string>
+    <string name="pin_lock">Khóa</string>
+    <string name="pin_unlock">Mở khóa</string>
+    <string name="pin_change">Đổi mã PIN</string>
+    <string name="pin_current">Mã PIN hiện tại</string>
+    <string name="pin_new">PIN mới (4–16 chữ số)</string>
+    <string name="pin_confirm">Xác nhận mã PIN</string>
+    <string name="pin_locked">Nhóm đã khóa</string>
+    <string name="pin_invalid">Nhập 4–16 chữ số và xác nhận mã PIN trùng khớp</string>
+    <string name="pin_wrong">Sai mã PIN</string>
+    <string name="pin_wait">Thử lại sau một phút</string>
+    <string name="pin_backup">Mở khóa tất cả nhóm trước khi sao lưu hoặc khôi phục</string>
 </resources>
