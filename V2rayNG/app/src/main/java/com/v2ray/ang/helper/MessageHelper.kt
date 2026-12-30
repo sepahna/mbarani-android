@@ -46,7 +46,8 @@ object MessageHelper {
         }
         try {
             ctx.sendOrderedBroadcast(
-                messageIntent(AppConfig.BROADCAST_ACTION_SERVICE, what, content),
+                messageIntent(if (what == AppConfig.MSG_SESSION_CONTROL) AppConfig.ACTION_SESSION
+                    else AppConfig.BROADCAST_ACTION_SERVICE, what, content),
                 null,
                 resultReceiver,
                 null,
