@@ -59,7 +59,7 @@ class SubEditActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (FreeSubscription.isFree(editSubId)) {
+        if (FreeSubscription.isFree(editSubId) || com.v2ray.ang.handler.MmkvManager.locked(editSubId)) {
             finish()
             return
         }
@@ -87,7 +87,7 @@ class SubEditActivity : BaseComponentActivity() {
     }
 
     private fun saveServer(subItem: SubscriptionItem): Boolean {
-        if (FreeSubscription.isFree(editSubId)) return false
+        if (FreeSubscription.isFree(editSubId) || com.v2ray.ang.handler.MmkvManager.locked(editSubId)) return false
         if (TextUtils.isEmpty(subItem.remarks)) {
             return false
         }
@@ -118,7 +118,7 @@ class SubEditActivity : BaseComponentActivity() {
     }
 
     private fun deleteServer(): Boolean {
-        if (FreeSubscription.isFree(editSubId)) return false
+        if (FreeSubscription.isFree(editSubId) || com.v2ray.ang.handler.MmkvManager.locked(editSubId)) return false
         if (editSubId.isNotEmpty()) {
             lifecycleScope.launch(Dispatchers.IO) {
                 SettingsManager.removeSubscriptionWithDefault(editSubId)

@@ -113,6 +113,7 @@ fun SubSettingScreen(
     onShareQRCode: (String) -> Unit,
     onShareClipboard: (String) -> Unit
 ) {
+    val protectedIds by viewModel.protectedIds.collectAsStateWithLifecycle()
     val subscriptions by viewModel.subsFlow.collectAsStateWithLifecycle()
     var showUpdateDialog by remember { mutableStateOf(false) }
     var removeTarget by remember { mutableStateOf<SubscriptionDeleteTarget?>(null) }
@@ -156,7 +157,7 @@ fun SubSettingScreen(
                 items = subscriptions,
                 key = { _, item -> item.guid }
             ) { _, subCache ->
-                val locked = subCache.guid == AppConfig.FREE_SUBSCRIPTION_ID
+                val locked = subCache.guid == AppConfig.FREE_SUBSCRIPTION_ID || subCache.guid in protectedIds
                 ReorderableItem(reorderableState, key = subCache.guid) { isDragging ->
                     ReorderableListItem(
                         scope = this,
@@ -178,7 +179,7 @@ fun SubSettingScreen(
                                 if (locked) {
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = stringResource(R.string.free_group_summary),
+                                        text = stringResource(if (subCache.guid in protectedIds) R.string.pin_locked else R.string.free_group_summary),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,

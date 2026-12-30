@@ -39,14 +39,18 @@ class SubscriptionsViewModel(application: Application) : BaseViewModel(applicati
 
     fun getAll(): List<SubscriptionCache> = subscriptions.toList()
 
+    private val _protectedIds = MutableStateFlow(MmkvManager.lockedGroups())
+    val protectedIds = _protectedIds.asStateFlow()
+
     fun reload() {
+        _protectedIds.value = MmkvManager.lockedGroups()
         subscriptions.clear()
         subscriptions.addAll(MmkvManager.decodeSubscriptions())
         _subsFlow.value = subscriptions.toList()
     }
 
     fun remove(subId: String): Boolean {
-        if (FreeSubscription.isFree(subId)) return false
+        if (FreeSubscription.isFree(subId) || MmkvManager.locked(subId)) return false
         val changed = subscriptions.removeAll { it.guid == subId }
         if (changed) {
             SettingsManager.removeSubscriptionWithDefault(subId)
