@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">連線控制</string>
+    <string name="sc_smart">智慧連線</string>
+    <string name="sc_group">請選擇非空群組並清除搜尋</string>
+    <string name="sc_none">此群組中沒有可用伺服器</string>
+    <string name="sc_pref">僅測試此群組，優先使用收藏的伺服器。連續兩次檢查失敗後自動切換。</string>
+    <string name="sc_manual">停止自動切換</string>
+    <string name="sc_quality">連線品質</string>
+    <string name="sc_wait">檢查中</string>
+    <string name="sc_good">良好</string>
+    <string name="sc_fair">普通</string>
+    <string name="sc_weak">較差</string>
+    <string name="sc_lost">無回應</string>
+    <string name="sc_time">連線時間</string>
+    <string name="sc_auto">自動中斷</string>
+    <string name="sc_minutes">分鐘</string>
+    <string name="sc_apply">設定計時器</string>
+    <string name="sc_cancel">取消計時器</string>
+    <string name="sc_left">剩餘</string>
+    <string name="sc_saver">省電模式</string>
+    <string name="sc_note">降低檢查和更新頻率並停用圖表動畫</string>
+    <string name="sc_animation">圖表動畫</string>
+    <string name="sc_graph">速度圖</string>
+    <string name="sc_dual">雙圖</string>
+    <string name="sc_dots">點陣</string>
+    <string name="sc_classic">經典</string>
+    <string name="sc_off">關閉</string>
+    <string name="sc_close">完成</string>
+    <string name="sc_range">1–1440 分鐘</string>
+</resources>
