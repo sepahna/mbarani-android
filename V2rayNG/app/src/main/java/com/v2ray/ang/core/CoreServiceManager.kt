@@ -20,6 +20,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.handler.ConnectionMonitor
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
@@ -48,6 +49,14 @@ object CoreServiceManager {
 
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
+    private val sessionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (isOrderedBroadcast && sessionOpen && ConnectionMonitor.control(intent.getStringExtra("content").orEmpty())) {
+                resultCode = Activity.RESULT_OK
+            }
+        }
+    }
+    @Volatile private var sessionOpen = false
     private var currentConfig: ProfileItem? = null
     private var processFinder: XrayProcessFinder? = null
     private var browserDialer: IDialerService? = null
@@ -120,10 +129,12 @@ object CoreServiceManager {
         mFilter.addAction(Intent.ACTION_USER_PRESENT)
         ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
 
+        ContextCompat.registerReceiver(service, sessionReceiver, IntentFilter(AppConfig.ACTION_SESSION),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
         currentVpnInterface = vpnInterface
         launchCore(service, vpnInterface)
         startNetworkMonitor(service)
-        com.v2ray.ang.handler.ConnectionMonitor.start()
+
     }
 
     @Throws(Exception::class)
@@ -133,7 +144,7 @@ object CoreServiceManager {
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid)
-        LogUtil.d(AppConfig.TAG, result.content)
+
         if (!result.status) {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
@@ -180,6 +191,11 @@ object CoreServiceManager {
 
         if (!isReload) {
             NotificationManager.resetSessionTraffic()
+            sessionOpen = true
+            ConnectionMonitor.start(guid, config.subscriptionId,
+                stopSession = { if (sessionOpen && getService() === service) serviceControl?.get()?.stopService() },
+                switch = { from, to -> switchProfile(service, from, to) })
+
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
         }
         NotificationManager.startSpeedNotification()
@@ -192,7 +208,8 @@ object CoreServiceManager {
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
-        com.v2ray.ang.handler.ConnectionMonitor.stop()
+        sessionOpen = false
+        ConnectionMonitor.stop()
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
 
@@ -222,6 +239,7 @@ object CoreServiceManager {
 
         try {
             service.unregisterReceiver(mMsgReceive)
+            service.unregisterReceiver(sessionReceiver)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister receiver", e)
         }
@@ -255,7 +273,26 @@ object CoreServiceManager {
      *
      * @return True if the core is running again.
      */
-    private fun reloadCore(): Boolean {
+    // Failover reuses the active tunnel. Never dispatch a new service start after a stop.
+    @Synchronized private fun switchProfile(service: Service, from: String, to: String): Boolean {
+        if (!sessionOpen || isReloading || getService() !== service || !isRunning() ||
+            MmkvManager.getSelectServer() != from) return false
+        val cm = service.getSystemService(ConnectivityManager::class.java)
+        if (cm?.activeNetwork == null || !runCatching { CoreConfigManager.getV2rayConfig(service, to).status }.getOrDefault(false)) return false
+        if (!sessionOpen || MmkvManager.getSelectServer() != from) return false
+        MmkvManager.setSelectServer(to)
+        if (reloadCore()) return true
+        if (MmkvManager.getSelectServer() == to) MmkvManager.setSelectServer(from)
+        if (sessionOpen && !isRunning()) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (sessionOpen && getService() === service && !isRunning()) serviceControl?.get()?.stopService()
+            }
+        }
+        return false
+    }
+
+    @Synchronized private fun reloadCore(): Boolean {
+        if (!sessionOpen) return false
         if (isReloading) return false
         val service = getService() ?: return false
         if (!isRunning()) return false
@@ -268,7 +305,13 @@ object CoreServiceManager {
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
             coreController.stopLoop()
+            if (!sessionOpen || getService() !== service) return false
             launchCore(service, tunFd, isReload = true)
+            if (!sessionOpen) {
+                coreController.stopLoop()
+                NotificationManager.cancelNotification()
+                return false
+            }
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
             true
@@ -516,7 +559,8 @@ object CoreServiceManager {
 
                 Intent.ACTION_SCREEN_ON -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Screen on")
-                    NotificationManager.startSpeedNotification()
+                    ConnectionMonitor.checkLimit()
+                    if (sessionOpen) NotificationManager.startSpeedNotification()
                 }
             }
         }
