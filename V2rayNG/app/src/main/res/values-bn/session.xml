@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">সংযোগ নিয়ন্ত্রণ</string>
+    <string name="sc_smart">স্মার্ট সংযোগ</string>
+    <string name="sc_group">সার্ভারসহ একটি গ্রুপ বাছুন এবং অনুসন্ধান মুছুন</string>
+    <string name="sc_none">এই গ্রুপে কোনো সার্ভার সাড়া দেয়নি</string>
+    <string name="sc_pref">শুধু এই গ্রুপ পরীক্ষা করে। তারকাযুক্ত সার্ভার অগ্রাধিকার পায় এবং দুবার ব্যর্থ হলে সার্ভার বদলায়।</string>
+    <string name="sc_manual">স্বয়ংক্রিয় বদল বন্ধ করুন</string>
+    <string name="sc_quality">সংযোগের মান</string>
+    <string name="sc_wait">পরীক্ষা চলছে</string>
+    <string name="sc_good">ভালো</string>
+    <string name="sc_fair">মাঝারি</string>
+    <string name="sc_weak">দুর্বল</string>
+    <string name="sc_lost">সাড়া নেই</string>
+    <string name="sc_time">সংযোগের সময়</string>
+    <string name="sc_auto">স্বয়ংক্রিয় বিচ্ছিন্নতা</string>
+    <string name="sc_minutes">মিনিট</string>
+    <string name="sc_apply">সময় দিন</string>
+    <string name="sc_cancel">টাইমার বাতিল</string>
+    <string name="sc_left">বাকি</string>
+    <string name="sc_saver">ব্যাটারি সাশ্রয়</string>
+    <string name="sc_note">কম পরীক্ষা ও আপডেট, গ্রাফের অ্যানিমেশন বন্ধ</string>
+    <string name="sc_animation">গ্রাফ অ্যানিমেশন</string>
+    <string name="sc_graph">গতির গ্রাফ</string>
+    <string name="sc_dual">দ্বৈত</string>
+    <string name="sc_dots">বিন্দু</string>
+    <string name="sc_classic">ক্লাসিক</string>
+    <string name="sc_off">বন্ধ</string>
+    <string name="sc_close">সম্পন্ন</string>
+    <string name="sc_range">১–১৪৪০ মিনিট</string>
+</resources>
