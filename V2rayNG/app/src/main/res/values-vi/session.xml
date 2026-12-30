@@ -1,0 +1,30 @@
+<resources>
+    <string name="sc_panel">Điều khiển kết nối</string>
+    <string name="sc_smart">Kết nối thông minh</string>
+    <string name="sc_group">Chọn nhóm có máy chủ và xóa tìm kiếm</string>
+    <string name="sc_none">Không có máy chủ phản hồi trong nhóm</string>
+    <string name="sc_pref">Chỉ kiểm tra nhóm này. Ưu tiên máy chủ có sao và đổi sau hai lần kiểm tra thất bại.</string>
+    <string name="sc_manual">Dừng tự chuyển</string>
+    <string name="sc_quality">Chất lượng kết nối</string>
+    <string name="sc_wait">Đang thử</string>
+    <string name="sc_good">Tốt</string>
+    <string name="sc_fair">Vừa</string>
+    <string name="sc_weak">Yếu</string>
+    <string name="sc_lost">Mất kết nối</string>
+    <string name="sc_time">Thời gian kết nối</string>
+    <string name="sc_auto">Tự ngắt</string>
+    <string name="sc_minutes">Phút</string>
+    <string name="sc_apply">Hẹn giờ</string>
+    <string name="sc_cancel">Hủy hẹn giờ</string>
+    <string name="sc_left">Còn lại</string>
+    <string name="sc_saver">Tiết kiệm pin</string>
+    <string name="sc_note">Giảm tần suất kiểm tra và cập nhật, tắt hiệu ứng biểu đồ</string>
+    <string name="sc_animation">Hiệu ứng biểu đồ</string>
+    <string name="sc_graph">Biểu đồ tốc độ</string>
+    <string name="sc_dual">Kép</string>
+    <string name="sc_dots">Chấm</string>
+    <string name="sc_classic">Cổ điển</string>
+    <string name="sc_off">Tắt</string>
+    <string name="sc_close">Xong</string>
+    <string name="sc_range">1–1440 phút</string>
+</resources>
