@@ -10,11 +10,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ir.mbarani.client"
+        applicationId = "ir.mbarani.client.ribbonbeta"
         minSdk = 24
         targetSdk = 37
-        versionCode = 797
-        versionName = "2.3.52"
+        versionCode = 798
+        versionName = "2.3.53-beta.1"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -39,6 +39,7 @@ android {
     }
 
     buildTypes {
+        debug { isDebuggable = false }
         release {
             isMinifyEnabled = false
             proguardFiles(
