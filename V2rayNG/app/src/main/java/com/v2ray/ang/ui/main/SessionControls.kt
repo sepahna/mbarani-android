@@ -10,6 +10,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -41,6 +44,8 @@ private fun clock(active: Boolean): Long {
 }
 
 private val LinkQuality.label get() = when (this) {
+    LinkQuality.EXCELLENT -> R.string.sc_excellent
+    LinkQuality.VERY_WEAK -> R.string.sc_very_weak
     LinkQuality.GOOD -> R.string.sc_good
     LinkQuality.FAIR -> R.string.sc_fair
     LinkQuality.WEAK -> R.string.sc_weak
@@ -49,23 +54,34 @@ private val LinkQuality.label get() = when (this) {
 }
 
 @Composable
+private fun SessionInfo.qualityText(): String {
+    val label = stringResource(quality.label)
+    return if (latency < 0 || quality == LinkQuality.LOST) label
+        else stringResource(R.string.sc_with_ping, label, latency.toString())
+}
+
+@Composable
 internal fun SessionBadge(vm: MainViewModel, running: Boolean, options: GraphOptions) {
     val info by vm.session.collectAsStateWithLifecycle()
     val now = clock(running)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < .5f
     val color = when (if (running) info.quality else LinkQuality.WAIT) {
-        LinkQuality.GOOD -> MaterialTheme.colorScheme.tertiary
-        LinkQuality.WEAK, LinkQuality.LOST -> MaterialTheme.colorScheme.error
+        LinkQuality.EXCELLENT, LinkQuality.GOOD -> if (dark) Color(0xFF73E3AC) else Color(0xFF006640)
+        LinkQuality.FAIR -> if (dark) Color(0xFFFFD865) else Color(0xFF755700)
+        LinkQuality.WEAK -> if (dark) Color(0xFFFFAB71) else Color(0xFF954100)
+        LinkQuality.VERY_WEAK, LinkQuality.LOST -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.primary
     }
     val open = { vm.onAction(MainAction.Panel(true)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(onClick = open, color = color.copy(alpha = .09f), contentColor = color,
+        Surface(onClick = open, modifier = Modifier.widthIn(max = 142.dp), color = color.copy(alpha = .09f), contentColor = color,
             shape = RoundedCornerShape(12.dp)) {
-            Column(Modifier.padding(horizontal = 8.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (running) stringResource(info.quality.label) else stringResource(R.string.sc_smart),
+            Column(Modifier.padding(horizontal = 5.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (running) info.qualityText() else stringResource(R.string.sc_smart),
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall)
                 if (running && info.started > 0) Text(
-                    if (info.deadline > 0) "⏱ " + SessionInfo.time(info.deadline - now) else SessionInfo.time(now - info.started),
+                    if (info.deadline > 0) "⏱ " + SessionInfo.time(info.deadline - now) else SessionInfo.time(now - info.started), maxLines = 1, softWrap = false,
                     style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -113,8 +129,7 @@ internal fun SessionControls(vm: MainViewModel, state: MainUiState, options: Gra
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text(stringResource(R.string.sc_time), style = MaterialTheme.typography.labelMedium)
                             Text(SessionInfo.time(now - info.started), style = MaterialTheme.typography.headlineSmall)
-                            val ping = if (info.failures == 0 && info.latency >= 0) " · ${info.latency} ms" else ""
-                            Text(stringResource(R.string.sc_quality) + " · " + stringResource(info.quality.label) + ping,
+                            Text(stringResource(R.string.sc_quality) + " · " + info.qualityText(),
                                 style = MaterialTheme.typography.bodySmall)
                             if (info.smart) TextButton({ command("manual|0") }) { Text(stringResource(R.string.sc_manual)) }
                         }
