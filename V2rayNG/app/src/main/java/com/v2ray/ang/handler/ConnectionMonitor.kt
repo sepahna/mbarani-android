@@ -75,6 +75,7 @@ object ConnectionMonitor {
         publish(SessionInfo(started = now))
         store.encode("snapshot", "$now|0|0|0|0|0|")
         job = CoroutineScope(Dispatchers.IO).launch {
+            val quality = QualityWindow()
             var good = 0
             var bad = 0
             var drops = 0
@@ -85,6 +86,7 @@ object ConnectionMonitor {
             var transport: OkHttpLineSpeedTransport? = null
             var credentials: Triple<Int, String?, String?>? = null
             try {
+            delay(5_000L)
             while (isActive) {
                 val latency = runCatching {
                     val current = Triple(SettingsManager.getHttpPort(), SettingsManager.getSocksUsername(), SettingsManager.getSocksPassword())
@@ -117,7 +119,7 @@ object ConnectionMonitor {
                 history.keys.removeAll { it < minute - 59 }
                 synchronized(this@ConnectionMonitor) {
                     if (generation == token) {
-                        publish(info.sample(latency))
+                        publish(quality.record(info, latency))
                         store.encode("snapshot", "$now|$good|$bad|$drops|$recovered|$status|" +
                             history.entries.joinToString(",") { "${it.key}:${it.value}" })
                     }
@@ -144,15 +146,20 @@ object ConnectionMonitor {
                                 current = candidate
                                 attempted = attempted + candidate
                                 lastSwitch = time
-                                publish(info.copy(switches = info.switches + 1, latency = -1, failures = 0, jitter = 0))
+                                publish(info.switched())
                             }
                         }
                         failures = 0
                         transport?.close()
                         transport = null
+                        quality.reset()
+                        delay(5_000L)
+                        continue
                     }
                 }
                 delay(when {
+                    ok && !quality.ready -> 1_000L
+                    failures == 1 -> 5_000L
                     saver && ok -> 180_000L
                     saver -> 60_000L
                     ok || failures >= 5 -> 60_000L
