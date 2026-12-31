@@ -27,4 +27,7 @@
     <string name="sc_off">關閉</string>
     <string name="sc_close">完成</string>
     <string name="sc_range">1–1440 分鐘</string>
+    <string name="sc_excellent">極佳</string>
+    <string name="sc_very_weak">很差</string>
+    <string name="sc_with_ping">%1$s · \u2066%2$s ms\u2069</string>
 </resources>
