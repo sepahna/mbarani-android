@@ -27,4 +27,7 @@
     <string name="sc_off">Sönülü</string>
     <string name="sc_close">Hazır</string>
     <string name="sc_range">1–1440 dəqiqə</string>
+    <string name="sc_excellent">Əla</string>
+    <string name="sc_very_weak">Çox zəif</string>
+    <string name="sc_with_ping">%1$s · \u2066%2$s ms\u2069</string>
 </resources>
