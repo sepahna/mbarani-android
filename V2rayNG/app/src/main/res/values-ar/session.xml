@@ -27,4 +27,7 @@
     <string name="sc_off">إيقاف</string>
     <string name="sc_close">تم</string>
     <string name="sc_range">١–١٤٤٠ دقيقة</string>
+    <string name="sc_excellent">ممتازة</string>
+    <string name="sc_very_weak">ضعيفة جدًا</string>
+    <string name="sc_with_ping">%1$s · \u2066%2$s ms\u2069</string>
 </resources>
