@@ -18,15 +18,54 @@ class SessionPolicyTest {
         assertNull(SessionInfo.best(members, emptySet(), results, setOf("a","b")))
     }
 
-    @Test fun qualityRecoversAfterOutage() {
-        val initial = SessionInfo(started = 100)
-        assertEquals(LinkQuality.WAIT, initial.quality)
-        assertEquals(LinkQuality.FAIR, initial.sample(175).quality)
-        assertEquals(LinkQuality.WEAK, initial.sample(351).quality)
-        assertEquals(LinkQuality.WEAK, initial.sample(300).sample(90).quality)
-        val lost = initial.sample(90).sample(-1).sample(-1)
+    private fun measure(vararg values: Long): SessionInfo {
+        val window = QualityWindow()
+        return values.fold(SessionInfo(started = 100), window::record)
+    }
+
+    @Test fun stableLatencyBoundaries() {
+        mapOf(0L to LinkQuality.EXCELLENT, 149L to LinkQuality.EXCELLENT,
+            150L to LinkQuality.GOOD, 182L to LinkQuality.GOOD, 300L to LinkQuality.GOOD,
+            301L to LinkQuality.FAIR, 600L to LinkQuality.FAIR,
+            601L to LinkQuality.WEAK, 1000L to LinkQuality.WEAK,
+            1001L to LinkQuality.VERY_WEAK, 1134L to LinkQuality.VERY_WEAK
+        ).forEach { (ms, expected) ->
+            val result = measure(ms, ms, ms)
+            assertEquals(expected, result.quality)
+            assertEquals(ms, result.latency)
+            assertEquals(result, SessionInfo.parse(result.serialize()))
+        }
+    }
+
+    @Test fun medianFiltersColdHandshakeAndOneSpike() {
+        assertEquals(LinkQuality.WAIT, measure(1500, 182).quality)
+        val result = measure(1500, 182, 180)
+        assertEquals(182L, result.latency)
+        assertEquals(LinkQuality.GOOD, result.quality)
+        assertEquals(182L, measure(1500, 182, 180, 2000).latency)
+        assertEquals(LinkQuality.FAIR, measure(40, 200, 380).quality)
+        assertEquals(LinkQuality.VERY_WEAK, measure(182, 181, 182, 1134, 1150).quality)
+    }
+
+    @Test fun failuresAndRecoveryRequireConfirmation() {
+        assertEquals(LinkQuality.WAIT, measure(-1).quality)
+        assertEquals(LinkQuality.GOOD, measure(181, 182, 184, -1).quality)
+        val lost = measure(181, 182, 184, -1, -1)
         assertEquals(LinkQuality.LOST, lost.quality)
-        assertEquals(LinkQuality.GOOD, lost.sample(130).quality)
+        assertEquals(-1L, lost.latency)
+        assertEquals(LinkQuality.WAIT, measure(181,182,184,-1,-1,110).quality)
+        assertEquals(LinkQuality.EXCELLENT, measure(181,182,184,-1,-1,110,111,112).quality)
+    }
+
+    @Test fun switchKeepsTimerAndClearsOldLatency() {
+        val window = QualityWindow()
+        val active = listOf(1120L, 1134L, 1180L).fold(SessionInfo(5, deadline = 10000, smart = true), window::record)
+        window.reset()
+        val next = window.record(active.switched(), 182)
+        assertEquals(LinkQuality.WAIT, next.quality)
+        assertEquals(10000L, next.deadline)
+        assertEquals(1, next.switches)
+        assertTrue(next.smart)
     }
 
     @Test fun timerIsMeasuredFromRequestAndSurvivesSwitch() {
