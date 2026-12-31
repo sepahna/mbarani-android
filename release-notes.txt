@@ -1,13 +1,17 @@
-بارانی ۲.۳.۵۲
-- صفحهٔ اصلی جمع‌وجورتر و سه حالت نمایش لیست در منوی مرتب‌سازی
-- ستاره‌دار کردن و پین کردن سرورها
-- اصلاح شمارندهٔ تست پینگ و بهینه‌سازی اسکرول
-- مقایسهٔ مصرف امروز با دیروز
-- اولویت IPv4 برای نمایش آدرس VPN و بررسی دوباره پس از تغییر سرور
+بارانی ۲.۳.۵۳
 
-Barani Core 2.3.52
-- Compact home screen and three list layouts under Sort
-- Favorite and pin servers
-- Fixed ping progress and reduced work during scrolling
-- Compare today's traffic with yesterday's
-- Prefer IPv4 for VPN display and refresh the address after switching servers
+- اتصال هوشمند در دسته انتخاب‌شده با اولویت سرورهای ستاره‌دار و تعویض خودکار هنگام قطعی
+- نمایش پینگ و کیفیت اتصال در یک ردیف، با در نظر گرفتن سه پاسخ اخیر و نوسان آن‌ها
+- نمایش مدت اتصال، تایمر قطع خودکار و حالت کم‌مصرف با نگه‌داشتن دکمه پاور
+- نمودارهای سرعت دوتایی، نقطه‌ای و کلاسیک و امکان خاموش کردن انیمیشن
+- قفل دسته‌بندی با رمز عددی برای محدود کردن اشتراک‌گذاری و نمایش QR کانفیگ‌ها
+- جلوگیری از بسته شدن ناخواسته پنجره دانلود آپدیت
+
+Barani Core 2.3.53
+
+- Smart Connect in the selected group with priority for reachable favorites and automatic failover
+- Inline VPN latency and quality based on the last three successful checks and their variation
+- Session duration, auto disconnect and battery saver in the power button long-press menu
+- Dual, dot matrix and classic speed charts with optional animation
+- PIN-protected groups to restrict profile sharing and QR export
+- Keep the update dialog visible during downloads
